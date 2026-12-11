@@ -1,0 +1,26 @@
+{
+  "name": "Pokladna Kino Retro Zábřeh",
+  "short_name": "Pokladna Kino",
+  "description": "Pokladna pro prodej popcornu a občerstvení s automatickým ukládáním závěrek na Google Disk.",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0a0a",
+  "theme_color": "#c31a22",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

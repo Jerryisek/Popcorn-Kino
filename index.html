@@ -1,0 +1,3113 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pokladna Kino Retro</title>
+
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#c31a22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Pokladna Kino">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" integrity="sha384-OUW9euuUyxyHcAhTqbhI+Iyb8LMssXt/cpz0yXhs9UWG2/R/uaWdakx/4cfww7Vb" crossorigin="anonymous"></script>
+
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --surface-color: #161616;
+            --surface-light: #222222;
+            --text-color: #f2f2f2;
+            --text-muted: #888888;
+            --primary: #c31a22;
+            --cash-color: #4caf50;
+            --card-color: #ffb300;
+            --danger: #9e9e9e;
+            --border: #2a2a2a;
+            --info-blue: #1a73e8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        input, textarea {
+            -webkit-user-select: auto;
+            user-select: auto;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding-bottom: 160px;
+        }
+
+        header {
+            background-color: var(--primary);
+            padding: 15px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .header-title {
+            font-size: 1.45rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #ffffff;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sync-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            border: 1px solid rgba(255,255,255,0.25);
+            cursor: pointer;
+            color: #ffffff;
+            background-color: rgba(0,0,0,0.35);
+            white-space: nowrap;
+        }
+
+        .sync-pill.status-ok {
+            background-color: #1b5e20;
+            border-color: #66bb6a;
+        }
+
+        .sync-pill.status-syncing {
+            background-color: #0d47a1;
+            border-color: #64b5f6;
+        }
+
+        .sync-pill.status-pending {
+            background-color: #e65100;
+            border-color: #ffb74d;
+        }
+
+        .sync-pill.status-unconfigured {
+            background-color: rgba(0,0,0,0.55);
+            border-color: #ffcc80;
+            color: #ffe0b2;
+        }
+
+        .btn-settings {
+            background-color: rgba(0,0,0,0.35);
+            color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 6px;
+            padding: 6px 11px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-settings:active {
+            transform: scale(0.95);
+        }
+
+        .header-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            font-size: 0.8rem;
+            color: #ffffff;
+            opacity: 0.85;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .input-group input,
+        .input-group select {
+            background-color: #ffffff;
+            color: #000000;
+            border: none;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        .input-group select {
+            -webkit-appearance: none;
+            appearance: none;
+            background-image: linear-gradient(45deg, transparent 50%, #000 50%), linear-gradient(135deg, #000 50%, transparent 50%);
+            background-position: calc(100% - 18px) center, calc(100% - 13px) center;
+            background-size: 5px 5px, 5px 5px;
+            background-repeat: no-repeat;
+        }
+
+        .container {
+            padding: 20px 10px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .status-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            margin: 12px 10px 0;
+            border-radius: 6px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            line-height: 1.35;
+        }
+
+        .status-banner.banner-ok {
+            background-color: #102815;
+            border: 1px solid #2e7d32;
+            color: #c8e6c9;
+        }
+
+        .status-banner.banner-warn {
+            background-color: #3a2308;
+            border: 2px solid #ff9800;
+            color: #ffe0b2;
+        }
+
+        .status-banner.banner-info {
+            background-color: #0d223a;
+            border: 2px solid #42a5f5;
+            color: #e3f2fd;
+        }
+
+        .status-banner.banner-error {
+            background-color: #3a1414;
+            border: 2px solid #ff3b30;
+            color: #ffd6d6;
+        }
+
+        .banner-btn {
+            background-color: rgba(255,255,255,0.16);
+            color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.35);
+            border-radius: 4px;
+            padding: 6px 10px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .batch-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background-color: var(--surface-color);
+            border-left: 5px solid var(--primary);
+            border-radius: 4px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .batch-row .product-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-color);
+            letter-spacing: 1px;
+        }
+
+        .sort-control {
+            margin: 0 0 15px;
+            max-width: 260px;
+        }
+
+        .table-header {
+            display: grid;
+            grid-template-columns: 2.5fr 1fr 2fr 2fr;
+            gap: 8px;
+            padding: 12px 10px;
+            background-color: var(--surface-light);
+            border-radius: 4px 4px 0 0;
+            font-weight: 800;
+            text-align: center;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            text-transform: uppercase;
+        }
+
+        .table-header div:nth-child(1), .table-header div:nth-child(2) {
+            text-align: left;
+        }
+
+        .product-row {
+            display: grid;
+            grid-template-columns: 2.5fr 1fr 2fr 2fr;
+            gap: 8px;
+            padding: 15px 10px;
+            background-color: var(--surface-color);
+            border-bottom: 1px solid var(--border);
+            align-items: center;
+        }
+
+        .product-row:last-child {
+            border-bottom: none;
+            border-radius: 0 0 4px 4px;
+        }
+
+        .product-name {
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .product-price {
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-family: monospace;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 4px;
+            border: none;
+            font-size: 1.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            transition: transform 0.1s, opacity 0.2s;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+            opacity: 0.8;
+        }
+
+        .btn-minus { background-color: var(--danger); }
+        .btn-plus-cash { background-color: var(--cash-color); }
+        .btn-plus-card { background-color: var(--card-color); color: #000; }
+        .btn-plus-batch { background-color: var(--text-color); color: var(--bg-color); }
+
+        .count-display {
+            font-size: 1.3rem;
+            font-weight: bold;
+            min-width: 25px;
+            text-align: center;
+            font-family: monospace;
+        }
+
+        .extra-row { background-color: #1a1010; border-left: 3px solid var(--primary); }
+
+        .extra-input {
+            width: 100%;
+            max-width: 60px;
+            padding: 8px 4px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 1rem;
+            text-align: center;
+            font-family: monospace;
+        }
+
+        .cart-panel {
+            display: none;
+            position: fixed;
+            bottom: 65px;
+            left: 0;
+            width: 100%;
+            background-color: #1a1a1a;
+            border-top: 3px solid var(--cash-color);
+            padding: 12px 20px;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 90;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.6);
+            animation: slideUp 0.2s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .cart-details {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .cart-title {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+
+        .cart-detail-row {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .cart-val-cash { color: var(--cash-color); font-family: monospace; }
+        .cart-val-card { color: var(--card-color); font-family: monospace; }
+
+        .btn-swap-cart {
+            align-self: flex-start;
+            margin-top: 4px;
+            background-color: var(--surface-light);
+            color: var(--text-color);
+            border: 1px solid var(--border);
+            padding: 6px 10px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-swap-cart:active {
+            transform: scale(0.96);
+        }
+
+        .change-input-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--text-color);
+            margin-top: 10px;
+        }
+
+        .change-input {
+            width: 140px;
+            padding: 14px 10px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            text-align: center;
+            font-family: monospace;
+        }
+
+        .change-result {
+            display: none;
+            font-size: 2.1rem;
+            font-weight: 900;
+            color: #000;
+            background-color: var(--cash-color);
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+
+        .change-result.insufficient {
+            color: #fff;
+            background-color: var(--primary);
+        }
+
+        .btn-commit {
+            background-color: var(--cash-color);
+            color: #000;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1.2rem;
+            font-weight: 900;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .btn-commit:active {
+            transform: scale(0.95);
+        }
+
+        footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: var(--surface-light);
+            border-top: 2px solid var(--border);
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .totals {
+            display: flex;
+            gap: 20px;
+        }
+
+        .total-block {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .total-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .total-value-cash,
+        .total-value-card {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--text-color);
+            font-family: monospace;
+        }
+
+        .btn-finish {
+            background-color: var(--primary);
+            color: #ffffff;
+            border: none;
+            padding: 12px 20px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal {
+            background-color: var(--surface-color);
+            padding: 25px;
+            border-radius: 8px;
+            width: 95%;
+            max-width: 620px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        .modal h2 {
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--text-color);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 800;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 10px;
+        }
+
+        .summary-section {
+            margin-bottom: 15px;
+            padding: 12px;
+            background-color: var(--bg-color);
+            border-radius: 4px;
+            border-left: 4px solid var(--border);
+        }
+
+        .summary-section h3 {
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 1rem;
+            font-family: monospace;
+        }
+
+        .modal-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            min-width: 140px;
+            padding: 12px;
+            border-radius: 4px;
+            border: none;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .modal-buttons button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-close { background-color: var(--surface-light); color: white; }
+        .btn-reset { background-color: #555; color: white; }
+        .btn-danger-outline { background-color: #3a1414; color: #ff8a80; border: 1px solid #c62828 !important; }
+        .btn-excel { background-color: var(--info-blue); color: white; }
+        .btn-cloud-primary {
+            background-color: #2e7d32;
+            color: #ffffff;
+            padding: 16px !important;
+            font-size: 1.05rem !important;
+            box-shadow: 0 4px 12px rgba(46, 125, 50, 0.45);
+        }
+
+        .autosave-badge {
+            position: fixed;
+            bottom: 72px;
+            right: 12px;
+            background-color: var(--cash-color);
+            color: #000;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 95;
+        }
+
+        .btn-monthly {
+            display: block;
+            width: calc(100% - 20px);
+            margin: 12px 10px 0;
+            background-color: var(--surface-light);
+            color: var(--text-color);
+            border: 1px solid var(--primary);
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+        }
+
+        .monthly-table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-radius: 4px;
+            background-color: var(--bg-color);
+        }
+
+        .monthly-table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+
+        .monthly-table th, .monthly-table td {
+            padding: 8px 10px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .monthly-table th {
+            background-color: var(--surface-light);
+            font-weight: 800;
+            text-transform: uppercase;
+            font-size: 0.62rem;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+        }
+
+        .monthly-table td.name-cell {
+            text-align: left;
+            font-weight: bold;
+        }
+
+        .monthly-table tr:last-child td { border-bottom: none; }
+
+        .monthly-table tr.total-row {
+            background-color: var(--surface-light);
+            font-weight: 900;
+        }
+
+        .monthly-cash { color: var(--cash-color); font-family: monospace; font-weight: bold; }
+        .monthly-card { color: var(--card-color); font-family: monospace; font-weight: bold; }
+
+        .shift-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 10px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+
+        .shift-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--bg-color);
+            padding: 8px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-family: monospace;
+            gap: 6px;
+        }
+
+        .btn-del-shift {
+            background-color: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            width: 26px;
+            height: 26px;
+            flex-shrink: 0;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Nastavení & log */
+        .settings-field {
+            margin-bottom: 14px;
+        }
+
+        .settings-field label {
+            display: block;
+            font-size: 0.78rem;
+            color: #cccccc;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 5px;
+            letter-spacing: 0.5px;
+        }
+
+        .settings-field input[type="text"],
+        .settings-field input[type="url"],
+        .settings-field input[type="password"],
+        .settings-field input[type="time"],
+        .settings-field input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid #3a3a3a;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            font-family: monospace;
+        }
+
+        .settings-hint {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+            line-height: 1.35;
+        }
+
+        .settings-checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 0.92rem;
+            font-weight: 700;
+        }
+
+        .settings-checkbox-row input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--cash-color);
+        }
+
+        .settings-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .test-result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            display: none;
+        }
+
+        .test-result.ok {
+            display: block;
+            background-color: #102815;
+            border: 1px solid #4caf50;
+            color: #c8e6c9;
+        }
+
+        .test-result.err {
+            display: block;
+            background-color: #3a1414;
+            border: 1px solid #ff5252;
+            color: #ffcdd2;
+        }
+
+        .sync-log-box {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .log-ok { color: #81c784; }
+        .log-err { color: #ff8a80; }
+        .log-info { color: #90caf9; }
+
+        .countdown-box {
+            text-align: center;
+            padding: 12px 0;
+        }
+
+        .countdown-number {
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--card-color);
+            font-family: monospace;
+            margin: 12px 0;
+        }
+
+        .toast {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #1b5e20;
+            color: #ffffff;
+            border: 1px solid #66bb6a;
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 0.92rem;
+            z-index: 2000;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.75);
+            max-width: 92%;
+            text-align: center;
+            display: none;
+        }
+
+        .toast.toast-warn {
+            background-color: #e65100;
+            border-color: #ffb74d;
+        }
+
+        .toast.toast-err {
+            background-color: #b71c1c;
+            border-color: #ff8a80;
+        }
+
+        @media (max-width: 480px) {
+            .header-title { font-size: 1.15rem; }
+            .table-header { font-size: 0.7rem; padding: 10px 2px; gap: 4px; }
+            .product-row { padding: 10px 2px; gap: 4px; }
+            .product-name { font-size: 0.85rem; }
+            .product-price { font-size: 0.85rem; }
+            .btn { width: 32px; height: 32px; font-size: 1.4rem; border-radius: 4px; }
+            .controls { gap: 4px; }
+            .count-display { min-width: 18px; font-size: 1.1rem; }
+            .extra-input { font-size: 0.9rem; padding: 6px 2px; }
+            .totals { gap: 10px; }
+            .total-value-cash, .total-value-card { font-size: 1rem; }
+            .btn-finish { padding: 10px 12px; font-size: 0.9rem; }
+            .cart-panel { padding: 10px; bottom: 55px; }
+            .btn-commit { padding: 10px 15px; font-size: 1rem; }
+            .change-input { width: 100px; padding: 10px 6px; font-size: 1.4rem; }
+            .change-result { font-size: 1.5rem; padding: 8px 12px; }
+            .change-input-row { font-size: 0.95rem; }
+            .btn-swap-cart { font-size: 0.7rem; padding: 5px 8px; }
+            .monthly-table th, .monthly-table td { padding: 6px 8px; font-size: 0.72rem; }
+            .settings-grid-2 { grid-template-columns: 1fr; }
+        }
+
+        noscript .js-warning {
+            display: block;
+            position: fixed;
+            top: 0; left: 0; width: 100%;
+            background-color: #ff0000;
+            color: #ffffff;
+            text-align: center;
+            padding: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            z-index: 99999;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toast" id="toast"></div>
+    <div class="autosave-badge" id="autosave-badge">Uloženo ✓</div>
+
+    <noscript>
+        <div class="js-warning">
+            ⚠️ Otevřel jsi soubor v prohlížeči, který blokuje JavaScript.<br>
+            Tlačítka zde nebudou fungovat. Musíš soubor otevřít přímo v prohlížeči Google Chrome nebo Safari.
+        </div>
+    </noscript>
+
+    <header>
+        <div class="header-top">
+            <div class="header-title">Kino Retro Zábřeh</div>
+            <div class="header-actions">
+                <button type="button" class="sync-pill status-unconfigured" id="sync-pill" onclick="onSyncPillClick()">⚠️ Disk nenastaven</button>
+                <button type="button" class="btn-settings" onclick="openSettings()" title="Nastavení Google Disku a automatické závěrky">⚙️</button>
+            </div>
+        </div>
+        <div class="header-inputs">
+            <div class="input-group">
+                <label>Popcornista</label>
+                <select id="input-name" onchange="saveDataLocally()">
+                    <option value="">-- Vyber jméno --</option>
+                    <option value="Bureš">Bureš</option>
+                    <option value="Leharová">Leharová</option>
+                    <option value="Špičková">Špičková</option>
+                    <option value="Kuzník">Kuzník</option>
+                    <option value="Merta">Merta</option>
+                    <option value="Kálmánová">Kálmánová</option>
+                    <option value="Šimková">Šimková</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Datum</label>
+                <input type="date" id="input-date" onchange="saveDataLocally()">
+            </div>
+        </div>
+    </header>
+
+    <div id="auto-notice-container"></div>
+    <div id="drive-status-banner"></div>
+
+    <button class="btn-monthly" onclick="openMonthly()">📅 Měsíční přehled odvodů</button>
+
+    <div class="container">
+
+        <div class="batch-row">
+            <div class="product-name">🍿 POČET DÁVEK</div>
+            <div class="controls">
+                <button class="btn btn-minus" onclick="updateBatches(-1)">-</button>
+                <div class="count-display" id="batches-count">0</div>
+                <button class="btn btn-plus-batch" onclick="updateBatches(1)">+</button>
+            </div>
+        </div>
+
+        <div class="input-group sort-control">
+            <label for="sort-select">Seřadit podle</label>
+            <select id="sort-select" onchange="setSortMode(this.value)">
+                <option value="product">Produktu (výchozí)</option>
+                <option value="price-desc">Ceny (nejvyšší)</option>
+                <option value="price-asc">Ceny (nejnižší)</option>
+            </select>
+        </div>
+
+        <div class="table-header">
+            <div>PRODUKT</div>
+            <div>CENA</div>
+            <div style="color: var(--cash-color);">HOTOVĚ</div>
+            <div style="color: var(--card-color);">KARTOU</div>
+        </div>
+
+        <div id="product-list"></div>
+
+        <div class="product-row extra-row">
+            <div class="product-name">NĚCO EXTRA</div>
+            <div class="product-price">
+                <input type="number" id="extra-price" class="extra-input" placeholder="Cena">
+            </div>
+            <div class="controls">
+                <button class="btn btn-minus" onclick="updateExtra('cash', -1)">-</button>
+                <div class="count-display" id="extra-cash-count">0</div>
+                <button class="btn btn-plus-cash" onclick="updateExtra('cash', 1)">+</button>
+            </div>
+            <div class="controls">
+                <button class="btn btn-minus" onclick="updateExtra('card', -1)">-</button>
+                <div class="count-display" id="extra-card-count">0</div>
+                <button class="btn btn-plus-card" onclick="updateExtra('card', 1)">+</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="cart-panel" id="cart-panel">
+        <div class="cart-details">
+            <div class="cart-title">K úhradě (Aktuální zákazník):</div>
+            <div class="cart-detail-row">Hotově: <span id="cart-val-cash" class="cart-val-cash">0 Kč</span></div>
+            <div class="cart-detail-row">Kartou: <span id="cart-val-card" class="cart-val-card">0 Kč</span></div>
+            <button class="btn-swap-cart" onclick="swapCurrentCart()" type="button">🔄 Přehodit Hotovost ↔ Kartu</button>
+            <div class="change-input-row">
+                <label for="customer-paid">Zákazník dal:</label>
+                <input type="number" id="customer-paid" class="change-input" inputmode="decimal" min="0" placeholder="nepovinné" oninput="updateChangeDisplay()">
+                <span>Kč</span>
+            </div>
+            <div class="change-result" id="change-result"></div>
+        </div>
+        <button class="btn-commit" onclick="commitCart()">✅ HOTOVO</button>
+    </div>
+
+    <footer>
+        <div class="totals">
+            <div class="total-block">
+                <span class="total-label">Směna Hotově</span>
+                <span class="total-value-cash" id="total-cash">0 Kč</span>
+            </div>
+            <div class="total-block">
+                <span class="total-label">Směna Kartou</span>
+                <span class="total-value-card" id="total-card-value">0 Kč</span>
+            </div>
+        </div>
+        <button class="btn-finish" onclick="showSummary()">ZÁVĚRKA</button>
+    </footer>
+
+    <!-- MODAL: DENNÍ ZÁVĚRKA -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <h2>Závěrka Směny</h2>
+
+            <div class="summary-section" style="border-left-color: var(--primary);">
+                <h3 style="color: var(--text-color);">Vyrobeno popcornu</h3>
+                <div class="summary-item" style="font-weight: bold; font-size: 1.2rem;">
+                    <span>CELKEM DÁVEK:</span>
+                    <span style="color: var(--text-color);" id="summary-batches">0</span>
+                </div>
+            </div>
+
+            <div class="summary-section" style="border-left-color: var(--cash-color);">
+                <h3 style="color: var(--cash-color);">Přehled HOTOVĚ</h3>
+                <div id="summary-cash-items"></div>
+                <hr style="border: 1px solid var(--border); margin: 10px 0;">
+                <div class="summary-item" style="font-weight: 800; font-size: 1.2rem;">
+                    <span>SOUČET HOTOVĚ:</span>
+                    <span style="color: var(--cash-color);" id="summary-cash-total">0 Kč</span>
+                </div>
+            </div>
+
+            <div class="summary-section" style="border-left-color: var(--card-color);">
+                <h3 style="color: var(--card-color);">Přehled KARTOU</h3>
+                <div id="summary-card-items"></div>
+                <hr style="border: 1px solid var(--border); margin: 10px 0;">
+                <div class="summary-item" style="font-weight: 800; font-size: 1.2rem;">
+                    <span>SOUČET KARTOU:</span>
+                    <span style="color: var(--card-color);" id="summary-card-total">0 Kč</span>
+                </div>
+            </div>
+
+            <div class="summary-item" style="font-weight: 900; font-size: 1.4rem; border-top: 2px solid var(--text-muted); padding-top: 15px; margin-top: 15px;">
+                <span>SOUČET CELKEM:</span>
+                <span style="color: var(--text-color);" id="summary-grand-total">0 Kč</span>
+            </div>
+
+            <div class="modal-buttons">
+                <p id="summary-action-hint" style="font-size: 0.78rem; color: var(--text-muted); text-align: center; margin-bottom: 4px;">
+                    ☁️ Kliknutím se denní závěrka i aktualizovaný měsíční přehled automaticky nahrají na Google Disk do složky ROK/MĚSÍC a směna se připraví pro další den.
+                </p>
+                <div class="btn-row">
+                    <button id="btn-finish-cloud" class="btn-cloud-primary" onclick="finishAndUploadShift()">☁️ Ukončit směnu a uložit na Disk</button>
+                </div>
+                <div class="btn-row" style="margin-top: 6px;">
+                    <button class="btn-excel" onclick="downloadCurrentShiftExcelOnly()">💾 Jen stáhnout Excel</button>
+                    <button class="btn-close" onclick="closeSummary()">Zpět k práci</button>
+                </div>
+                <div class="btn-row" style="margin-top: 6px;">
+                    <button class="btn-danger-outline" onclick="discardShift()">🗑️ Zahodit směnu (neuložit)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: MĚSÍČNÍ PŘEHLED -->
+    <div class="modal-overlay" id="monthlyModal">
+        <div class="modal">
+            <h2>Měsíční přehled odvodů</h2>
+
+            <div class="input-group" style="margin-bottom: 15px;">
+                <label style="color: var(--text-color);">Měsíc</label>
+                <input type="month" id="month-select" onchange="renderMonthlyReport()">
+            </div>
+
+            <div id="monthly-report-content"></div>
+
+            <div class="modal-buttons">
+                <div class="btn-row">
+                    <button id="btn-monthly-cloud" class="btn-cloud-primary" onclick="uploadSelectedMonthNow()">☁️ Uložit / aktualizovat na Disk</button>
+                </div>
+                <div class="btn-row">
+                    <button class="btn-excel" onclick="exportMonthlyExcel()">📊 Stáhnout Excel (.xlsx)</button>
+                </div>
+                <div class="btn-row" style="margin-top: 8px;">
+                    <button class="btn-close" onclick="closeMonthly()">Zavřít</button>
+                    <button class="btn-reset" onclick="clearHistory()">Smazat historii</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: NASTAVENÍ GOOGLE DISKU A AUTOMATIKY -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <h2>⚙️ Nastavení Disku</h2>
+
+            <div class="settings-field">
+                <label for="cfg-script-url">URL Google Apps Scriptu (Webová aplikace)</label>
+                <input type="url" id="cfg-script-url" placeholder="https://script.google.com/macros/s/.../exec">
+                <div class="settings-hint">Vlož adresu z Google Apps Scriptu (Nasazení → Webová aplikace). Končí na <code>/exec</code>.</div>
+            </div>
+
+            <div class="settings-field">
+                <label for="cfg-api-token">Tajný klíč (API_TOKEN)</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="password" id="cfg-api-token" placeholder="KR-...">
+                    <button type="button" class="btn-close" style="flex:0 0 auto; min-width:auto; padding:0 12px; border-radius:4px; border:none; cursor:pointer; font-weight:bold;" onclick="toggleTokenVisibility()">👁️</button>
+                </div>
+                <div class="settings-hint">Stejný tajný klíč, který jsi uložil do Vlastností skriptu (API_TOKEN). Tablet pak nepotřebuje přihlášení k Google účtu.</div>
+            </div>
+
+            <div class="btn-row" style="margin-bottom: 14px;">
+                <button type="button" class="btn-excel" id="btn-test-conn" style="flex:1; padding:11px; border:none; border-radius:4px; font-weight:800; cursor:pointer;" onclick="testCloudConnection()">🔌 Otestovat připojení ke Google Disku</button>
+            </div>
+            <div id="test-result" class="test-result"></div>
+
+            <hr style="border: 1px solid var(--border); margin: 18px 0;">
+
+            <div class="settings-checkbox-row">
+                <input type="checkbox" id="cfg-autoclose-enabled">
+                <label for="cfg-autoclose-enabled" style="cursor:pointer;">Automatická večerní závěrka (když obsluha zapomene)</label>
+            </div>
+            <div class="settings-grid-2">
+                <div class="settings-field">
+                    <label for="cfg-autoclose-time">Čas automatické závěrky</label>
+                    <input type="time" id="cfg-autoclose-time" value="23:30">
+                    <div class="settings-hint">Po tomto čase se rozdělaná směna sama uloží na Disk.</div>
+                </div>
+                <div class="settings-field">
+                    <label for="cfg-autoclose-idle">Nečinnost před uzavřením (min)</label>
+                    <input type="number" id="cfg-autoclose-idle" min="1" max="120" value="15">
+                    <div class="settings-hint">Aby se směna nezavřela uprostřed pozdního prodeje.</div>
+                </div>
+            </div>
+            <div class="settings-hint" style="margin-bottom: 14px;">
+                ℹ️ Navíc: Pokud se tablet večer vypne bez uzavření směny, aplikace rozdělanou směnu ze včerejška <strong>automaticky uzavře a nahraje do správného data hned druhý den při otevření</strong>.
+            </div>
+
+            <hr style="border: 1px solid var(--border); margin: 18px 0;">
+
+            <div class="settings-field">
+                <label for="cfg-admin-pin">Admin PIN (volitelný – ochrana nastavení před brigádníky)</label>
+                <input type="password" id="cfg-admin-pin" inputmode="numeric" placeholder="Ponech prázdné pro zachování / bez PINu">
+                <div class="settings-hint" id="pin-status-hint">Zatím není nastaven žádný PIN. Pokud zadáš např. 4 číslice, bude vyžadován před vstupem do Nastavení a mazáním historie.</div>
+            </div>
+
+            <hr style="border: 1px solid var(--border); margin: 18px 0;">
+
+            <div class="settings-field">
+                <label>Fronta odesílání a poslední události (<span id="cfg-queue-count">0</span> čeká)</label>
+                <div class="sync-log-box" id="sync-log-box">Zatím žádné záznamy.</div>
+                <div class="btn-row" style="margin-top:8px;">
+                    <button type="button" class="btn-close" style="flex:1; padding:9px; border:none; border-radius:4px; font-weight:bold; cursor:pointer;" onclick="retryQueueManually()">🔄 Odeslat čekající frontu teď</button>
+                </div>
+            </div>
+
+            <div class="modal-buttons">
+                <div class="btn-row">
+                    <button class="btn-cloud-primary" onclick="saveSettingsFromModal()">💾 Uložit nastavení</button>
+                </div>
+                <div class="btn-row">
+                    <button class="btn-close" onclick="closeSettings()">Zavřít</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ODPOČET AUTOMATICKÉ ZÁVĚRKY -->
+    <div class="modal-overlay" id="autoCloseModal">
+        <div class="modal">
+            <h2>⏰ Automatická závěrka</h2>
+            <div class="countdown-box">
+                <p style="font-size: 1rem; line-height: 1.4;">
+                    Je po nastaveném čase konce provozu a směna nebyla uzavřena.<br>
+                    Směna se automaticky uloží na Google Disk za:
+                </p>
+                <div class="countdown-number" id="autoclose-countdown">30 s</div>
+            </div>
+            <div class="modal-buttons">
+                <div class="btn-row">
+                    <button class="btn-close" onclick="postponeAutoClose()">✋ Ještě pracuji (odložit o 30 min)</button>
+                </div>
+                <div class="btn-row">
+                    <button class="btn-cloud-primary" onclick="confirmAutoCloseNow()">☁️ Uložit na Disk hned</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.onerror = function(msg, url, line) {
+            console.error("Chyba aplikace:", msg, url, line);
+            showToast("Chyba aplikace: " + msg, "err", 6000);
+            return false;
+        };
+
+        var XLSX_CDN_URL = "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js";
+        var XLSX_CDN_INTEGRITY = "sha384-OUW9euuUyxyHcAhTqbhI+Iyb8LMssXt/cpz0yXhs9UWG2/R/uaWdakx/4cfww7Vb";
+
+        var products = [
+            { id: 'p1', name: 'SÁČEK 1,4 l', price: 50, category: 'popcorn' },
+            { id: 'p2', name: 'KRABIČKA 2,5 l', price: 70, category: 'popcorn' },
+            { id: 'p3', name: 'KBELÍK 2,5 l', price: 70, category: 'popcorn' },
+            { id: 'p4', name: 'KBELÍK 5 l', price: 140, category: 'popcorn' },
+            { id: 'p5', name: 'PŘÍCHUŤ', price: 10, category: 'popcorn' },
+            { id: 'p6', name: 'SLADKÝ SÁČEK', price: 50, category: 'popcorn' },
+            { id: 'p7', name: 'BOPCORN', price: 80, category: 'popcorn' },
+            { id: 'p8', name: 'OBALY (NE 5 l)', price: 15, category: 'popcorn' },
+            { id: 'p9', name: 'OBALY (sáčky)', price: 2, category: 'popcorn' },
+            { id: 'p10', name: 'NÁPOJE', price: 35, category: 'piti' },
+            { id: 'p11', name: 'PEPSI', price: 40, category: 'piti' },
+            { id: 'p12', name: 'CYRILOVY BRAMBŮRKY', price: 50, category: 'bramburky' }
+        ];
+
+        var CATEGORY_ORDER = ['popcorn', 'piti', 'bramburky', 'ostatni'];
+
+        // Klíče v localStorage (zpětně kompatibilní s původní aplikací)
+        var STATE_KEY = 'kinoRetroState';
+        var HISTORY_KEY = 'kinoRetroHistory';
+        var SORT_MODE_KEY = 'kinoRetroSortMode';
+        var CLOUD_CONFIG_KEY = 'kinoRetroCloudConfig';
+        var SYNC_QUEUE_KEY = 'kinoRetroSyncQueue';
+        var SYNC_LOG_KEY = 'kinoRetroSyncLog';
+
+        var state = {};
+        var currentCart = {};
+        var batchesCount = 0;
+        var currentCartCashDue = 0;
+        var saveTimeout = null;
+        var toastTimeout = null;
+        var currentSortMode = 'product';
+
+        var isClosingShift = false;
+        var isSyncingQueue = false;
+        var syncAgainRequested = false;
+        var lastUserActivityAt = Date.now();
+        var autoClosePostponedUntil = 0;
+        var autoCloseCountdownTimer = null;
+        var autoCloseSecondsLeft = 30;
+        var backgroundTickerStarted = false;
+
+        // ---- POMOCNÉ FUNKCE (ČAS, TEXT, HASH) ----
+
+        function getLocalDateStr(d) {
+            var dt = d || new Date();
+            var y = dt.getFullYear();
+            var m = ("0" + (dt.getMonth() + 1)).slice(-2);
+            var day = ("0" + dt.getDate()).slice(-2);
+            return y + "-" + m + "-" + day;
+        }
+
+        function getLocalMonthStr(d) {
+            return getLocalDateStr(d).slice(0, 7);
+        }
+
+        function getLocalTimeStr(d) {
+            var dt = d || new Date();
+            return ("0" + dt.getHours()).slice(-2) + ":" + ("0" + dt.getMinutes()).slice(-2);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function stripDiacritics(str) {
+            var s = String(str || '');
+            if (typeof s.normalize === 'function') {
+                s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            }
+            return s.replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+        }
+
+        // Čistě JS deterministický hash pro Admin PIN (funguje i na file:// bez crypto.subtle)
+        function hashPin(pin) {
+            var str = 'KinoRetroPinSalt::' + String(pin || '');
+            var h1 = 0xdeadbeef ^ str.length;
+            var h2 = 0x41c6ce57 ^ str.length;
+            for (var i = 0; i < str.length; i++) {
+                var ch = str.charCodeAt(i);
+                h1 = Math.imul(h1 ^ ch, 2654435761);
+                h2 = Math.imul(h2 ^ ch, 1597334677);
+            }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            return (h2 >>> 0).toString(16) + '-' + (h1 >>> 0).toString(16);
+        }
+
+        function showToast(message, type, durationMs) {
+            var el = document.getElementById('toast');
+            if (!el) return;
+            el.className = 'toast';
+            if (type === 'warn') el.classList.add('toast-warn');
+            else if (type === 'err') el.classList.add('toast-err');
+            el.innerText = message;
+            el.style.display = 'block';
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(function() {
+                el.style.display = 'none';
+            }, durationMs || 4200);
+        }
+
+        function showAutoNotice(text, level) {
+            var container = document.getElementById('auto-notice-container');
+            if (!container) return;
+            var cls = level === 'warn' ? 'banner-warn' : 'banner-info';
+            container.innerHTML =
+                "<div class='status-banner " + cls + "'>" +
+                    "<span>" + escapeHtml(text) + "</span>" +
+                    "<button type='button' class='banner-btn' onclick=\"document.getElementById('auto-notice-container').innerHTML=''\">OK</button>" +
+                "</div>";
+        }
+
+        function recordUserActivity() {
+            lastUserActivityAt = Date.now();
+        }
+
+        // ---- KONFIGURACE CLOUDU A SYNC LOG ----
+
+        function getDefaultCloudConfig() {
+            return {
+                scriptUrl: '',
+                apiToken: '',
+                adminPinHash: '',
+                autoCloseEnabled: true,
+                autoCloseTime: '23:30',
+                autoCloseIdleMin: 15
+            };
+        }
+
+        function loadCloudConfig() {
+            var def = getDefaultCloudConfig();
+            try {
+                var raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+                if (!raw) return def;
+                var parsed = JSON.parse(raw);
+                return {
+                    scriptUrl: String(parsed.scriptUrl || '').trim(),
+                    apiToken: String(parsed.apiToken || '').trim(),
+                    adminPinHash: String(parsed.adminPinHash || ''),
+                    autoCloseEnabled: parsed.autoCloseEnabled !== false,
+                    autoCloseTime: parsed.autoCloseTime || '23:30',
+                    autoCloseIdleMin: Math.max(1, parseInt(parsed.autoCloseIdleMin, 10) || 15)
+                };
+            } catch (e) {
+                return def;
+            }
+        }
+
+        function saveCloudConfig(cfg) {
+            try {
+                localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cfg));
+            } catch (e) {
+                console.error("Chyba při ukládání konfigurace:", e);
+            }
+        }
+
+        function isCloudConfigured() {
+            var cfg = loadCloudConfig();
+            return Boolean(cfg.scriptUrl && cfg.apiToken);
+        }
+
+        function loadSyncQueue() {
+            try {
+                var raw = localStorage.getItem(SYNC_QUEUE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveSyncQueue(queue) {
+            try {
+                localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(queue));
+            } catch (e) {
+                console.error("Chyba při ukládání fronty:", e);
+            }
+            updateCloudStatusUI();
+        }
+
+        function appendSyncLog(status, message) {
+            try {
+                var raw = localStorage.getItem(SYNC_LOG_KEY);
+                var list = raw ? JSON.parse(raw) : [];
+                list.unshift({
+                    time: getLocalDateStr() + ' ' + getLocalTimeStr(),
+                    status: status,
+                    message: message
+                });
+                if (list.length > 25) list = list.slice(0, 25);
+                localStorage.setItem(SYNC_LOG_KEY, JSON.stringify(list));
+            } catch (e) {}
+            renderSyncLog();
+        }
+
+        function loadSyncLog() {
+            try {
+                var raw = localStorage.getItem(SYNC_LOG_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function renderSyncLog() {
+            var box = document.getElementById('sync-log-box');
+            var countEl = document.getElementById('cfg-queue-count');
+            if (countEl) countEl.innerText = loadSyncQueue().length;
+            if (!box) return;
+            var logs = loadSyncLog();
+            if (logs.length === 0) {
+                box.innerHTML = "<span style='color:var(--text-muted)'>Zatím žádné záznamy.</span>";
+                return;
+            }
+            var html = '';
+            for (var i = 0; i < logs.length; i++) {
+                var item = logs[i];
+                var cls = item.status === 'ok' ? 'log-ok' : (item.status === 'err' ? 'log-err' : 'log-info');
+                html += "<div class='" + cls + "'>[" + escapeHtml(item.time) + "] " + escapeHtml(item.message) + "</div>";
+            }
+            box.innerHTML = html;
+        }
+
+        function updateCloudStatusUI() {
+            var pill = document.getElementById('sync-pill');
+            var bannerWrap = document.getElementById('drive-status-banner');
+            var configured = isCloudConfigured();
+            var queue = loadSyncQueue();
+            var cfg = loadCloudConfig();
+
+            if (pill) {
+                pill.className = 'sync-pill';
+                if (!configured) {
+                    pill.classList.add('status-unconfigured');
+                    pill.innerText = '⚠️ Disk nenastaven';
+                } else if (isSyncingQueue) {
+                    pill.classList.add('status-syncing');
+                    pill.innerText = '⏳ Odesílám (' + queue.length + ')…';
+                } else if (queue.length > 0) {
+                    pill.classList.add('status-pending');
+                    pill.innerText = '📦 Čeká na Wi-Fi (' + queue.length + ')';
+                } else {
+                    pill.classList.add('status-ok');
+                    pill.innerText = '☁️ Disk připojen';
+                }
+            }
+
+            if (bannerWrap) {
+                if (!configured) {
+                    bannerWrap.innerHTML =
+                        "<div class='status-banner banner-warn'>" +
+                            "<span>⚠️ Automatické ukládání na Google Disk není zapnuté. Nastav ho jednorázově přes ikonu ⚙️ nahoře.</span>" +
+                            "<button type='button' class='banner-btn' onclick='openSettings()'>Nastavit</button>" +
+                        "</div>";
+                } else if (queue.length > 0) {
+                    bannerWrap.innerHTML =
+                        "<div class='status-banner banner-warn'>" +
+                            "<span>📦 Ve frontě čeká " + queue.length + " soubor(y) na nahrání na Google Disk (odešlou se samy, jakmile bude internet).</span>" +
+                            "<button type='button' class='banner-btn' onclick='retryQueueManually()'>Odeslat teď</button>" +
+                        "</div>";
+                } else {
+                    var autoText = cfg.autoCloseEnabled
+                        ? "Automatická pojistka ve " + escapeHtml(cfg.autoCloseTime) + " + kontrola druhý den."
+                        : "Kontrola zapomenuté směny druhý den je zapnutá.";
+                    bannerWrap.innerHTML =
+                        "<div class='status-banner banner-ok'>" +
+                            "<span>☁️ Google Disk připojen (ukládá do ROK/MĚSÍC + měsíční přehled po každé směně). " + autoText + "</span>" +
+                        "</div>";
+                }
+            }
+
+            var hint = document.getElementById('summary-action-hint');
+            var finishBtn = document.getElementById('btn-finish-cloud');
+            if (hint && finishBtn) {
+                if (configured) {
+                    hint.innerText = '☁️ Kliknutím se denní závěrka i aktualizovaný měsíční přehled automaticky nahrají na Google Disk do složky ROK/MĚSÍC a směna se vymaže pro další den.';
+                    finishBtn.innerText = '☁️ Ukončit směnu a uložit na Disk';
+                } else {
+                    hint.innerText = '⚠️ Google Disk není nastaven – kliknutím se stáhne Excel do tabletu, směna se uloží do měsíčního přehledu a vymaže pro další směnu.';
+                    finishBtn.innerText = '📊 Ukončit směnu a stáhnout Excel';
+                }
+            }
+        }
+
+        function onSyncPillClick() {
+            if (!isCloudConfigured()) {
+                openSettings();
+                return;
+            }
+            if (loadSyncQueue().length > 0) {
+                retryQueueManually();
+            } else {
+                showToast("☁️ Všechny závěrky jsou odeslané na Google Disk.", "ok", 2500);
+            }
+        }
+
+        // ---- INICIALIZACE APLIKACE ----
+
+        function resetEmptyStateForToday() {
+            var dateInput = document.getElementById('input-date');
+            if (dateInput) {
+                dateInput.value = getLocalDateStr();
+            }
+            for (var i = 0; i < products.length; i++) {
+                state[products[i].id] = { cashCount: 0, cardCount: 0 };
+                currentCart[products[i].id] = { cashCount: 0, cardCount: 0 };
+            }
+            state.extra = { cashItems: [], cardItems: [] };
+            currentCart.extra = { cashItems: [], cardItems: [] };
+            batchesCount = 0;
+        }
+
+        function init() {
+            if (!loadDataLocally()) {
+                resetEmptyStateForToday();
+            }
+
+            document.getElementById('batches-count').innerText = batchesCount;
+            document.getElementById('extra-cash-count').innerText = currentCart.extra.cashItems.length;
+            document.getElementById('extra-card-count').innerText = currentCart.extra.cardItems.length;
+
+            loadSortMode();
+            renderProducts();
+            updateTotals();
+            updateCloudStatusUI();
+
+            // Zkontroluj zapomenutou směnu ze včerejška (nebo dříve) a případně ji hned uzavři a nahraj
+            checkForgottenPreviousDayShift();
+
+            // Zkus doposlat případnou offline frontu
+            if (isCloudConfigured() && loadSyncQueue().length > 0) {
+                processSyncQueue();
+            }
+
+            startBackgroundAutomation();
+        }
+
+        function startBackgroundAutomation() {
+            if (backgroundTickerStarted) return;
+            backgroundTickerStarted = true;
+
+            ['click', 'touchstart', 'input', 'change'].forEach(function(ev) {
+                document.addEventListener(ev, recordUserActivity, { passive: true });
+            });
+
+            window.addEventListener('online', function() {
+                appendSyncLog('info', 'Internet obnoven – kontroluji čekající frontu.');
+                processSyncQueue();
+            });
+
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden) {
+                    checkForgottenPreviousDayShift();
+                    if (isCloudConfigured() && loadSyncQueue().length > 0) {
+                        processSyncQueue();
+                    }
+                }
+            });
+
+            window.addEventListener('focus', function() {
+                checkForgottenPreviousDayShift();
+            });
+
+            // Pravidelná kontrola každou minutu (večerní automatika + zapomenutý den + fronta)
+            setInterval(function() {
+                checkForgottenPreviousDayShift();
+                checkEveningAutoClose();
+                if (isCloudConfigured() && loadSyncQueue().length > 0 && !isSyncingQueue) {
+                    processSyncQueue();
+                }
+            }, 60 * 1000);
+        }
+
+        // ---- ŘAZENÍ SEZNAMU PRODUKTŮ ----
+
+        function loadSortMode() {
+            try {
+                var saved = localStorage.getItem(SORT_MODE_KEY);
+                if (saved) currentSortMode = saved;
+            } catch (e) {}
+            var sel = document.getElementById('sort-select');
+            if (sel) sel.value = currentSortMode;
+        }
+
+        function setSortMode(mode) {
+            currentSortMode = mode;
+            try { localStorage.setItem(SORT_MODE_KEY, mode); } catch (e) {}
+            renderProducts();
+        }
+
+        function getSortedProducts() {
+            var arr = products.map(function(p, idx) { return { p: p, idx: idx }; });
+
+            if (currentSortMode === 'price-desc') {
+                arr.sort(function(a, b) { return (b.p.price - a.p.price) || (a.idx - b.idx); });
+            } else if (currentSortMode === 'price-asc') {
+                arr.sort(function(a, b) { return (a.p.price - b.p.price) || (a.idx - b.idx); });
+            } else {
+                arr.sort(function(a, b) {
+                    var ai = CATEGORY_ORDER.indexOf(a.p.category);
+                    var bi = CATEGORY_ORDER.indexOf(b.p.category);
+                    if (ai === -1) ai = CATEGORY_ORDER.length;
+                    if (bi === -1) bi = CATEGORY_ORDER.length;
+                    return (ai - bi) || (a.idx - b.idx);
+                });
+            }
+
+            return arr.map(function(x) { return x.p; });
+        }
+
+        function loadDataLocally() {
+            try {
+                var savedData = localStorage.getItem(STATE_KEY);
+                if (savedData) {
+                    var parsed = JSON.parse(savedData);
+                    state = parsed.state || {};
+                    currentCart = parsed.currentCart || {};
+                    batchesCount = parsed.batchesCount || 0;
+
+                    var nameInput = document.getElementById('input-name');
+                    var dateInput = document.getElementById('input-date');
+                    if (nameInput) nameInput.value = parsed.name || '';
+                    if (dateInput) dateInput.value = parsed.date || getLocalDateStr();
+
+                    for (var i = 0; i < products.length; i++) {
+                        if (!state[products[i].id]) state[products[i].id] = { cashCount: 0, cardCount: 0 };
+                        if (!currentCart[products[i].id]) currentCart[products[i].id] = { cashCount: 0, cardCount: 0 };
+                    }
+                    if (!state.extra) state.extra = { cashItems: [], cardItems: [] };
+                    if (!currentCart.extra) currentCart.extra = { cashItems: [], cardItems: [] };
+
+                    return true;
+                }
+            } catch (e) {
+                console.error("Chyba při načítání lokálních dat:", e);
+            }
+            return false;
+        }
+
+        function saveDataLocally() {
+            var nameInput = document.getElementById('input-name');
+            var dateInput = document.getElementById('input-date');
+
+            var dataToSave = {
+                state: state,
+                currentCart: currentCart,
+                batchesCount: batchesCount,
+                name: nameInput ? nameInput.value : "",
+                date: dateInput ? dateInput.value : getLocalDateStr()
+            };
+
+            try {
+                localStorage.setItem(STATE_KEY, JSON.stringify(dataToSave));
+                showAutosaveBadge();
+            } catch (e) {
+                console.error("Chyba při ukládání:", e);
+            }
+        }
+
+        function showAutosaveBadge() {
+            var badge = document.getElementById('autosave-badge');
+            if (badge) {
+                badge.style.opacity = 1;
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(function() {
+                    badge.style.opacity = 0;
+                }, 1500);
+            }
+        }
+
+        function hasAnyShiftData() {
+            if (batchesCount > 0) return true;
+            for (var i = 0; i < products.length; i++) {
+                var pid = products[i].id;
+                if (state[pid] && (state[pid].cashCount > 0 || state[pid].cardCount > 0)) return true;
+                if (currentCart[pid] && (currentCart[pid].cashCount > 0 || currentCart[pid].cardCount > 0)) return true;
+            }
+            if (state.extra && (state.extra.cashItems.length > 0 || state.extra.cardItems.length > 0)) return true;
+            if (currentCart.extra && (currentCart.extra.cashItems.length > 0 || currentCart.extra.cardItems.length > 0)) return true;
+            return false;
+        }
+
+        // ---- RENDER PRODUKTŮ A KOŠÍKU ----
+
+        function renderProducts() {
+            var list = document.getElementById('product-list');
+            list.innerHTML = '';
+
+            var sortedProducts = getSortedProducts();
+            for (var i = 0; i < sortedProducts.length; i++) {
+                var p = sortedProducts[i];
+                var row = document.createElement('div');
+                row.className = 'product-row';
+
+                var innerHTMLStr = "";
+                innerHTMLStr += "<div class='product-name'>" + escapeHtml(p.name) + "</div>";
+                innerHTMLStr += "<div class='product-price'>" + p.price + " Kč</div>";
+
+                innerHTMLStr += "<div class='controls'>";
+                innerHTMLStr += "<button class='btn btn-minus' onclick=\"updateItem('" + p.id + "', 'cash', -1)\">-</button>";
+                innerHTMLStr += "<div class='count-display' id='" + p.id + "-cash-count'>" + currentCart[p.id].cashCount + "</div>";
+                innerHTMLStr += "<button class='btn btn-plus-cash' onclick=\"updateItem('" + p.id + "', 'cash', 1)\">+</button>";
+                innerHTMLStr += "</div>";
+
+                innerHTMLStr += "<div class='controls'>";
+                innerHTMLStr += "<button class='btn btn-minus' onclick=\"updateItem('" + p.id + "', 'card', -1)\">-</button>";
+                innerHTMLStr += "<div class='count-display' id='" + p.id + "-card-count'>" + currentCart[p.id].cardCount + "</div>";
+                innerHTMLStr += "<button class='btn btn-plus-card' onclick=\"updateItem('" + p.id + "', 'card', 1)\">+</button>";
+                innerHTMLStr += "</div>";
+
+                row.innerHTML = innerHTMLStr;
+                list.appendChild(row);
+            }
+        }
+
+        function updateBatches(change) {
+            if (batchesCount + change >= 0) {
+                batchesCount += change;
+                document.getElementById('batches-count').innerText = batchesCount;
+                saveDataLocally();
+            }
+        }
+
+        function updateItem(id, type, change) {
+            if (type === 'cash') {
+                if (currentCart[id].cashCount + change >= 0) {
+                    currentCart[id].cashCount += change;
+                    document.getElementById(id + "-cash-count").innerText = currentCart[id].cashCount;
+                }
+            } else if (type === 'card') {
+                if (currentCart[id].cardCount + change >= 0) {
+                    currentCart[id].cardCount += change;
+                    document.getElementById(id + "-card-count").innerText = currentCart[id].cardCount;
+                }
+            }
+            updateTotals();
+            saveDataLocally();
+        }
+
+        function updateExtra(type, change) {
+            var priceInput = document.getElementById('extra-price');
+            var price = parseInt(priceInput.value, 10) || 0;
+
+            if (change > 0) {
+                if (price <= 0) {
+                    alert("Zadej platnou cenu pro 'Něco extra' před přidáním platby.");
+                    return;
+                }
+                if (type === 'cash') currentCart.extra.cashItems.push(price);
+                else currentCart.extra.cardItems.push(price);
+            } else {
+                if (type === 'cash' && currentCart.extra.cashItems.length > 0) currentCart.extra.cashItems.pop();
+                else if (type === 'card' && currentCart.extra.cardItems.length > 0) currentCart.extra.cardItems.pop();
+            }
+
+            document.getElementById('extra-cash-count').innerText = currentCart.extra.cashItems.length;
+            document.getElementById('extra-card-count').innerText = currentCart.extra.cardItems.length;
+            if (change > 0) priceInput.value = '';
+
+            updateTotals();
+            saveDataLocally();
+        }
+
+        function swapCurrentCart() {
+            for (var i = 0; i < products.length; i++) {
+                var c = currentCart[products[i].id];
+                var tmp = c.cashCount;
+                c.cashCount = c.cardCount;
+                c.cardCount = tmp;
+            }
+
+            var tmpExtra = currentCart.extra.cashItems;
+            currentCart.extra.cashItems = currentCart.extra.cardItems;
+            currentCart.extra.cardItems = tmpExtra;
+
+            document.getElementById('extra-cash-count').innerText = currentCart.extra.cashItems.length;
+            document.getElementById('extra-card-count').innerText = currentCart.extra.cardItems.length;
+
+            renderProducts();
+            updateTotals();
+            saveDataLocally();
+        }
+
+        function updateTotals() {
+            var cartCash = 0;
+            var cartCard = 0;
+            var hasCartItems = false;
+
+            for (var i = 0; i < products.length; i++) {
+                var p = products[i];
+                cartCash += currentCart[p.id].cashCount * p.price;
+                cartCard += currentCart[p.id].cardCount * p.price;
+                if (currentCart[p.id].cashCount > 0 || currentCart[p.id].cardCount > 0) hasCartItems = true;
+            }
+
+            for (var j = 0; j < currentCart.extra.cashItems.length; j++) cartCash += currentCart.extra.cashItems[j];
+            for (var x = 0; x < currentCart.extra.cardItems.length; x++) cartCard += currentCart.extra.cardItems[x];
+
+            if (currentCart.extra.cashItems.length > 0 || currentCart.extra.cardItems.length > 0) hasCartItems = true;
+
+            var cartPanel = document.getElementById('cart-panel');
+            currentCartCashDue = cartCash;
+            if (hasCartItems) {
+                cartPanel.style.display = 'flex';
+                document.getElementById('cart-val-cash').innerText = cartCash + " Kč";
+                document.getElementById('cart-val-card').innerText = cartCard + " Kč";
+            } else {
+                cartPanel.style.display = 'none';
+            }
+            updateChangeDisplay();
+
+            var totalCash = 0;
+            var totalCard = 0;
+            for (var k = 0; k < products.length; k++) {
+                var pState = products[k];
+                totalCash += (state[pState.id].cashCount * pState.price) + (currentCart[pState.id].cashCount * pState.price);
+                totalCard += (state[pState.id].cardCount * pState.price) + (currentCart[pState.id].cardCount * pState.price);
+            }
+
+            for (var l = 0; l < state.extra.cashItems.length; l++) totalCash += state.extra.cashItems[l];
+            for (var y = 0; y < state.extra.cardItems.length; y++) totalCard += state.extra.cardItems[y];
+
+            for (var m = 0; m < currentCart.extra.cashItems.length; m++) totalCash += currentCart.extra.cashItems[m];
+            for (var z = 0; z < currentCart.extra.cardItems.length; z++) totalCard += currentCart.extra.cardItems[z];
+
+            document.getElementById('total-cash').innerText = totalCash + " Kč";
+            document.getElementById('total-card-value').innerText = totalCard + " Kč";
+        }
+
+        function updateChangeDisplay() {
+            var paidInput = document.getElementById('customer-paid');
+            var resultEl = document.getElementById('change-result');
+            var paidRaw = paidInput.value.trim().replace(',', '.');
+
+            if (paidRaw === '') {
+                resultEl.style.display = 'none';
+                resultEl.classList.remove('insufficient');
+                resultEl.innerText = '';
+                return;
+            }
+
+            var paid = parseFloat(paidRaw);
+            if (isNaN(paid)) {
+                resultEl.style.display = 'none';
+                return;
+            }
+
+            var diff = paid - currentCartCashDue;
+            resultEl.style.display = 'block';
+
+            if (diff >= 0) {
+                resultEl.classList.remove('insufficient');
+                resultEl.innerText = 'Vrátit zákazníkovi: ' + diff + ' Kč';
+            } else {
+                resultEl.classList.add('insufficient');
+                resultEl.innerText = 'Chybí doplatit: ' + Math.abs(diff) + ' Kč';
+            }
+        }
+
+        function commitCart() {
+            for (var i = 0; i < products.length; i++) {
+                var p = products[i];
+                state[p.id].cashCount += currentCart[p.id].cashCount;
+                state[p.id].cardCount += currentCart[p.id].cardCount;
+
+                currentCart[p.id].cashCount = 0;
+                currentCart[p.id].cardCount = 0;
+            }
+
+            state.extra.cashItems = state.extra.cashItems.concat(currentCart.extra.cashItems);
+            state.extra.cardItems = state.extra.cardItems.concat(currentCart.extra.cardItems);
+            currentCart.extra = { cashItems: [], cardItems: [] };
+
+            saveDataLocally();
+
+            renderProducts();
+            document.getElementById('extra-cash-count').innerText = "0";
+            document.getElementById('extra-card-count').innerText = "0";
+            document.getElementById('extra-price').value = "";
+            document.getElementById('customer-paid').value = "";
+
+            updateTotals();
+        }
+
+        // ---- DENNÍ ZÁVĚRKA & AUTOMATICKÉ UZAVŘENÍ ----
+
+        function showSummary() {
+            commitCart();
+
+            var totalCash = 0;
+            var totalCard = 0;
+            var cashRowsHTML = "";
+            var cardRowsHTML = "";
+
+            for (var i = 0; i < products.length; i++) {
+                var p = products[i];
+                if (state[p.id].cashCount > 0) {
+                    var sum = state[p.id].cashCount * p.price;
+                    totalCash += sum;
+                    cashRowsHTML += "<div class='summary-item'><span>" + state[p.id].cashCount + "x " + escapeHtml(p.name) + "</span><span>" + sum + " Kč</span></div>";
+                }
+                if (state[p.id].cardCount > 0) {
+                    var sumCard = state[p.id].cardCount * p.price;
+                    totalCard += sumCard;
+                    cardRowsHTML += "<div class='summary-item'><span>" + state[p.id].cardCount + "x " + escapeHtml(p.name) + "</span><span>" + sumCard + " Kč</span></div>";
+                }
+            }
+
+            if (state.extra.cashItems.length > 0) {
+                var extraSum = 0;
+                for (var j = 0; j < state.extra.cashItems.length; j++) extraSum += state.extra.cashItems[j];
+                totalCash += extraSum;
+                cashRowsHTML += "<div class='summary-item'><span>" + state.extra.cashItems.length + "x NĚCO EXTRA</span><span>" + extraSum + " Kč</span></div>";
+            }
+
+            if (state.extra.cardItems.length > 0) {
+                var extraCardSum = 0;
+                for (var k = 0; k < state.extra.cardItems.length; k++) extraCardSum += state.extra.cardItems[k];
+                totalCard += extraCardSum;
+                cardRowsHTML += "<div class='summary-item'><span>" + state.extra.cardItems.length + "x NĚCO EXTRA</span><span>" + extraCardSum + " Kč</span></div>";
+            }
+
+            document.getElementById('summary-batches').innerText = batchesCount;
+            document.getElementById('summary-cash-items').innerHTML = cashRowsHTML || "<div style='color:var(--text-muted)'>Žádné položky</div>";
+            document.getElementById('summary-card-items').innerHTML = cardRowsHTML || "<div style='color:var(--text-muted)'>Žádné položky</div>";
+            document.getElementById('summary-cash-total').innerText = totalCash + " Kč";
+            document.getElementById('summary-card-total').innerText = totalCard + " Kč";
+            document.getElementById('summary-grand-total').innerText = (totalCash + totalCard) + " Kč";
+
+            updateCloudStatusUI();
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        function closeSummary() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        function buildCurrentShiftSnapshot() {
+            var totalCash = 0;
+            var totalCard = 0;
+            var productBreakdown = {};
+            var stateClone = {};
+
+            for (var i = 0; i < products.length; i++) {
+                var p = products[i];
+                var cashN = state[p.id].cashCount;
+                var cardN = state[p.id].cardCount;
+                stateClone[p.id] = { cashCount: cashN, cardCount: cardN };
+                totalCash += cashN * p.price;
+                totalCard += cardN * p.price;
+                if (cashN > 0 || cardN > 0) {
+                    productBreakdown[p.name] = { cash: cashN, card: cardN };
+                }
+            }
+
+            var extraCashItems = state.extra.cashItems.slice();
+            var extraCardItems = state.extra.cardItems.slice();
+            stateClone.extra = { cashItems: extraCashItems, cardItems: extraCardItems };
+
+            var extraCashSum = 0;
+            var extraCardSum = 0;
+            for (var j = 0; j < extraCashItems.length; j++) extraCashSum += extraCashItems[j];
+            for (var k = 0; k < extraCardItems.length; k++) extraCardSum += extraCardItems[k];
+            totalCash += extraCashSum;
+            totalCard += extraCardSum;
+            if (extraCashSum > 0 || extraCardSum > 0) {
+                productBreakdown['NĚCO EXTRA'] = { cash: extraCashItems.length, card: extraCardItems.length };
+            }
+
+            var name = (document.getElementById('input-name').value || "Neuvedeno").trim() || "Neuvedeno";
+            var date = document.getElementById('input-date').value || getLocalDateStr();
+
+            return {
+                id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+                date: date,
+                name: name,
+                totalCash: totalCash,
+                totalCard: totalCard,
+                batches: batchesCount,
+                products: productBreakdown,
+                stateSnapshot: stateClone
+            };
+        }
+
+        function clearCurrentShiftUI() {
+            try {
+                localStorage.removeItem(STATE_KEY);
+            } catch (e) {}
+
+            document.getElementById('input-name').value = "";
+            resetEmptyStateForToday();
+            document.getElementById('batches-count').innerText = "0";
+            document.getElementById('extra-cash-count').innerText = "0";
+            document.getElementById('extra-card-count').innerText = "0";
+            renderProducts();
+            updateTotals();
+        }
+
+        function discardShift() {
+            if (!hasAnyShiftData()) {
+                clearCurrentShiftUI();
+                closeSummary();
+                return;
+            }
+            if (confirm("POZOR! Opravdu ZAHODIT rozdělanou směnu BEZ uložení na Disk a BEZ uložení do měsíčního přehledu?\n\nPoužij jen pro smazání testovacího klikání.")) {
+                clearCurrentShiftUI();
+                closeSummary();
+                showToast("Směna byla zahozena (neuložena).", "warn", 3000);
+            }
+        }
+
+        function finishAndUploadShift() {
+            if (isClosingShift) return;
+            commitCart();
+
+            if (!hasAnyShiftData()) {
+                showToast("Směna je prázdná (0 Kč, 0 dávek) – není co ukládat.", "warn", 3000);
+                return;
+            }
+
+            var currentName = (document.getElementById('input-name').value || '').trim();
+            if (!currentName) {
+                if (!confirm("Nevybral(a) jsi jméno popcornisty! Chceš směnu přesto uzavřít jako 'Neuvedeno'?")) {
+                    closeSummary();
+                    var nameEl = document.getElementById('input-name');
+                    if (nameEl) nameEl.focus();
+                    return;
+                }
+            }
+
+            executeShiftClose({ isAuto: false, reason: 'ruční závěrka' });
+        }
+
+        function executeShiftClose(options) {
+            if (isClosingShift) return;
+            isClosingShift = true;
+
+            var isAuto = Boolean(options && options.isAuto);
+            var reason = (options && options.reason) || 'závěrka';
+
+            commitCart();
+            if (!hasAnyShiftData()) {
+                isClosingShift = false;
+                return;
+            }
+
+            var shiftObj = buildCurrentShiftSnapshot();
+
+            // 1. Uložit do lokální měsíční historie
+            var history = loadHistory();
+            history.push(shiftObj);
+            saveHistory(history);
+
+            var year = shiftObj.date.slice(0, 4);
+            var month = shiftObj.date.slice(5, 7);
+            var chosenMonth = shiftObj.date.slice(0, 7);
+
+            // 2. Pokud je nastavený Google Disk -> zařaď do spolehlivé fronty (denní + měsíční)
+            if (isCloudConfigured()) {
+                enqueueDailyUpload(shiftObj);
+                enqueueMonthlyUpload(chosenMonth);
+
+                // Vymaž aktuální směnu (data jsou už bezpečně v historii i ve frontě)
+                clearCurrentShiftUI();
+
+                var btn = document.getElementById('btn-finish-cloud');
+                if (btn && !isAuto) {
+                    btn.disabled = true;
+                    btn.innerText = '⏳ Odesílám na Google Disk…';
+                }
+
+                processSyncQueue().then(function(result) {
+                    if (btn) {
+                        btn.disabled = false;
+                    }
+                    isClosingShift = false;
+                    updateCloudStatusUI();
+
+                    if (!isAuto) {
+                        closeSummary();
+                    }
+
+                    if (result.allSynced) {
+                        var msg = isAuto
+                            ? "🤖 Automaticky uzavřena " + reason + " (" + shiftObj.date + ", " + shiftObj.name + ") a uložena na Google Disk (" + year + "/" + month + ")."
+                            : "✅ Směna uložena na Google Disk (" + year + "/" + month + ") + aktualizován měsíční přehled!";
+                        if (isAuto) {
+                            showAutoNotice(msg, 'info');
+                        } else {
+                            showToast(msg, 'ok', 5000);
+                        }
+                    } else {
+                        var offlineMsg = isAuto
+                            ? "🤖 Automaticky uzavřena " + reason + " (" + shiftObj.date + "). Bez internetu – čeká ve frontě na odeslání na Disk."
+                            : "📦 Směna uložena v tabletu do fronty (bez Wi-Fi). Na Google Disk se nahraje automaticky po obnovení internetu.";
+                        if (isAuto) {
+                            showAutoNotice(offlineMsg, 'warn');
+                        } else {
+                            showToast(offlineMsg, 'warn', 6000);
+                        }
+                    }
+                });
+            } else {
+                // Disk ještě není nastavený – fallback na klasické lokální stažení (jen při ručním kliku)
+                if (!isAuto) {
+                    if (typeof XLSX !== 'undefined') {
+                        var built = buildDailyWorkbook(shiftObj);
+                        XLSX.writeFile(built.wb, built.fileName);
+                    }
+                    clearCurrentShiftUI();
+                    closeSummary();
+                    showToast("Excel stažen lokálně. Pro automatické ukládání na Google Disk otevři ⚙️ Nastavení.", "warn", 5500);
+                } else {
+                    // Při automatice bez nastaveného Disku jen archivujeme do měsíční historie a upozorníme
+                    clearCurrentShiftUI();
+                    showAutoNotice("🤖 Zapomenutá směna ze dne " + shiftObj.date + " byla uložena do měsíčního přehledu v tabletu. Připoj Google Disk v ⚙️ Nastavení, aby se posílala automaticky na Disk.", "warn");
+                }
+                isClosingShift = false;
+            }
+        }
+
+        function downloadCurrentShiftExcelOnly() {
+            if (typeof XLSX === 'undefined') {
+                alert("Knihovna pro generování Excelu se nenačetla. Zkontroluj připojení k internetu.");
+                return;
+            }
+            commitCart();
+            var shiftObj = buildCurrentShiftSnapshot();
+            var built = buildDailyWorkbook(shiftObj);
+            XLSX.writeFile(built.wb, built.fileName);
+            showToast("📥 Stažena lokální kopie " + built.fileName + " (směna zůstává otevřená).", "ok", 3500);
+        }
+
+        // ---- OCHRANA PROTI ZAPOMENUTÍ (DRUHÝ DEN + VEČERNÍ AUTOMATIKA) ----
+
+        function checkForgottenPreviousDayShift() {
+            if (isClosingShift) return;
+            var dateInput = document.getElementById('input-date');
+            if (!dateInput) return;
+
+            var shiftDate = dateInput.value;
+            var todayStr = getLocalDateStr();
+
+            if (!shiftDate || shiftDate >= todayStr) return;
+
+            if (hasAnyShiftData()) {
+                appendSyncLog('info', 'Detekována neuzavřená směna ze dne ' + shiftDate + ' – spouštím automatickou závěrku.');
+                executeShiftClose({ isAuto: true, reason: 'zapomenutá směna ze dne ' + shiftDate });
+            } else {
+                // Prázdná směna ze staršího dne -> jen tiše posuň datum na dnešek
+                dateInput.value = todayStr;
+                document.getElementById('input-name').value = '';
+                saveDataLocally();
+            }
+        }
+
+        function checkEveningAutoClose() {
+            if (isClosingShift) return;
+            var cfg = loadCloudConfig();
+            if (!cfg.autoCloseEnabled) return;
+            if (!hasAnyShiftData()) return;
+
+            var now = Date.now();
+            if (now < autoClosePostponedUntil) return;
+
+            var currentTime = getLocalTimeStr();
+            if (currentTime < cfg.autoCloseTime) return;
+
+            // Neuzavírej, pokud obsluha v posledních N minutách klikala
+            var idleMs = (cfg.autoCloseIdleMin || 15) * 60 * 1000;
+            if ((now - lastUserActivityAt) < idleMs) return;
+
+            // Pokud už běží odpočet, nespouštěj znova
+            if (autoCloseCountdownTimer) return;
+
+            startAutoCloseCountdown();
+        }
+
+        function startAutoCloseCountdown() {
+            autoCloseSecondsLeft = 30;
+            var el = document.getElementById('autoclose-countdown');
+            if (el) el.innerText = autoCloseSecondsLeft + ' s';
+            document.getElementById('autoCloseModal').style.display = 'flex';
+
+            autoCloseCountdownTimer = setInterval(function() {
+                autoCloseSecondsLeft--;
+                if (el) el.innerText = autoCloseSecondsLeft + ' s';
+                if (autoCloseSecondsLeft <= 0) {
+                    confirmAutoCloseNow();
+                }
+            }, 1000);
+        }
+
+        function stopAutoCloseCountdown() {
+            if (autoCloseCountdownTimer) {
+                clearInterval(autoCloseCountdownTimer);
+                autoCloseCountdownTimer = null;
+            }
+            document.getElementById('autoCloseModal').style.display = 'none';
+        }
+
+        function postponeAutoClose() {
+            stopAutoCloseCountdown();
+            autoClosePostponedUntil = Date.now() + 30 * 60 * 1000;
+            lastUserActivityAt = Date.now();
+            showToast("Automatická závěrka odložena o 30 minut.", "ok", 3000);
+        }
+
+        function confirmAutoCloseNow() {
+            stopAutoCloseCountdown();
+            appendSyncLog('info', 'Spuštěna večerní automatická závěrka.');
+            executeShiftClose({ isAuto: true, reason: 'večerní automatická závěrka' });
+        }
+
+        // ---- OFFLINE FRONTA A KOMUNIKACE S GOOGLE APPS SCRIPT ----
+
+        function enqueueDailyUpload(shiftObj) {
+            var queue = loadSyncQueue();
+            var year = shiftObj.date.slice(0, 4);
+            var month = shiftObj.date.slice(5, 7);
+            var cleanName = stripDiacritics(shiftObj.name);
+            var fileName = (cleanName && cleanName.toLowerCase() !== 'neuvedeno')
+                ? "Zaverka_" + shiftObj.date + "_" + cleanName + ".xlsx"
+                : "Zaverka_" + shiftObj.date + ".xlsx";
+
+            queue.push({
+                id: 'q-daily-' + shiftObj.id,
+                kind: 'daily',
+                shiftId: shiftObj.id,
+                date: shiftObj.date,
+                year: year,
+                month: month,
+                fileName: fileName,
+                shiftSnapshot: shiftObj,
+                createdAt: new Date().toISOString(),
+                attempts: 0
+            });
+            saveSyncQueue(queue);
+        }
+
+        function enqueueMonthlyUpload(chosenMonth) {
+            if (!/^\d{4}-\d{2}$/.test(chosenMonth)) return;
+            var queue = loadSyncQueue();
+            var year = chosenMonth.slice(0, 4);
+            var month = chosenMonth.slice(5, 7);
+            var jobId = 'q-monthly-' + chosenMonth;
+
+            // Pokud už je ve frontě aktualizace tohoto měsíce, neduplikuj ji
+            var exists = false;
+            for (var i = 0; i < queue.length; i++) {
+                if (queue[i].id === jobId) {
+                    queue[i].createdAt = new Date().toISOString();
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists) {
+                queue.push({
+                    id: jobId,
+                    kind: 'monthly',
+                    chosenMonth: chosenMonth,
+                    year: year,
+                    month: month,
+                    fileName: "Mesicni_prehled_" + chosenMonth + ".xlsx",
+                    createdAt: new Date().toISOString(),
+                    attempts: 0
+                });
+            }
+            saveSyncQueue(queue);
+        }
+
+        function ensureXlsxLoaded() {
+            return new Promise(function(resolve, reject) {
+                if (typeof XLSX !== 'undefined') {
+                    resolve();
+                    return;
+                }
+                var script = document.createElement('script');
+                script.src = XLSX_CDN_URL;
+                script.integrity = XLSX_CDN_INTEGRITY;
+                script.crossOrigin = 'anonymous';
+                script.onload = function() {
+                    if (typeof XLSX !== 'undefined') resolve();
+                    else reject(new Error('Knihovna XLSX se nenačetla.'));
+                };
+                script.onerror = function() {
+                    reject(new Error('Bez internetu – nepodařilo se načíst XLSX knihovnu.'));
+                };
+                document.head.appendChild(script);
+            });
+        }
+
+        function sendToAppsScript(payload) {
+            var cfg = loadCloudConfig();
+            if (!cfg.scriptUrl || !cfg.apiToken) {
+                return Promise.reject(new Error('Google Disk není nastavený.'));
+            }
+            payload.token = cfg.apiToken;
+
+            // Používáme text/plain, aby prohlížeč neposílal CORS OPTIONS preflight (který Apps Script nepodporuje)
+            return fetch(cfg.scriptUrl, {
+                method: 'POST',
+                mode: 'cors',
+                credentials: 'omit',
+                redirect: 'follow',
+                headers: {
+                    'Content-Type': 'text/plain;charset=utf-8'
+                },
+                body: JSON.stringify(payload)
+            }).then(function(resp) {
+                if (!resp.ok) {
+                    throw new Error('HTTP chyba ' + resp.status);
+                }
+                return resp.text();
+            }).then(function(text) {
+                var data;
+                try {
+                    data = JSON.parse(text);
+                } catch (e) {
+                    throw new Error('Neplatná odpověď ze skriptu (zkontroluj oprávnění nasazení na "Kdokoli").');
+                }
+                if (!data.ok) {
+                    throw new Error(data.error || 'Neznámá chyba Google Apps Scriptu.');
+                }
+                return data;
+            });
+        }
+
+        function processSyncQueue() {
+            if (!isCloudConfigured()) {
+                return Promise.resolve({ allSynced: false, reason: 'unconfigured' });
+            }
+            if (isSyncingQueue) {
+                syncAgainRequested = true;
+                return Promise.resolve({ allSynced: false, reason: 'busy' });
+            }
+
+            var queue = loadSyncQueue();
+            if (queue.length === 0) {
+                updateCloudStatusUI();
+                return Promise.resolve({ allSynced: true });
+            }
+
+            isSyncingQueue = true;
+            updateCloudStatusUI();
+
+            // Seřaď tak, aby denní závěrky šly vždy před měsíčním přehledem
+            queue.sort(function(a, b) {
+                if (a.kind === b.kind) return (a.createdAt || '').localeCompare(b.createdAt || '');
+                return a.kind === 'daily' ? -1 : 1;
+            });
+            saveSyncQueue(queue);
+
+            return ensureXlsxLoaded().then(function() {
+                var chain = Promise.resolve();
+                var hadError = false;
+
+                queue.slice().forEach(function(job) {
+                    chain = chain.then(function() {
+                        if (hadError) return; // Při výpadku sítě nezkoušej zbytečně zbytek, počkáme na další pokus
+                        return executeSingleQueueJob(job).then(function(res) {
+                            // Odstraň úspěšný job z fronty
+                            var currentQ = loadSyncQueue().filter(function(item) { return item.id !== job.id; });
+                            saveSyncQueue(currentQ);
+                            var extraNote = res.deduplicated ? ' (již na Disku)' : '';
+                            appendSyncLog('ok', 'Nahráno: ' + res.folderPath + '/' + res.fileName + extraNote);
+                        }).catch(function(err) {
+                            hadError = true;
+                            var currentQ = loadSyncQueue().map(function(item) {
+                                if (item.id === job.id) {
+                                    item.attempts = (item.attempts || 0) + 1;
+                                    item.lastError = err.message;
+                                }
+                                return item;
+                            });
+                            saveSyncQueue(currentQ);
+                            appendSyncLog('err', 'Chyba (' + job.fileName + '): ' + err.message);
+                        });
+                    });
+                });
+
+                return chain.then(function() {
+                    return { allSynced: loadSyncQueue().length === 0 };
+                });
+            }).catch(function(err) {
+                appendSyncLog('err', err.message);
+                return { allSynced: false, error: err.message };
+            }).then(function(finalRes) {
+                isSyncingQueue = false;
+                updateCloudStatusUI();
+                if (syncAgainRequested) {
+                    syncAgainRequested = false;
+                    if (loadSyncQueue().length > 0) {
+                        return processSyncQueue();
+                    }
+                }
+                return finalRes;
+            });
+        }
+
+        function executeSingleQueueJob(job) {
+            if (job.kind === 'daily') {
+                var builtDaily = buildDailyWorkbook(job.shiftSnapshot);
+                var base64Daily = XLSX.write(builtDaily.wb, { bookType: 'xlsx', type: 'base64' });
+                return sendToAppsScript({
+                    action: 'upload',
+                    year: job.year,
+                    month: job.month,
+                    fileName: job.fileName || builtDaily.fileName,
+                    fileBase64: base64Daily,
+                    overwrite: false,
+                    shiftId: job.shiftId
+                });
+            }
+
+            if (job.kind === 'monthly') {
+                var builtMonthly = buildMonthlyWorkbook(job.chosenMonth);
+                var base64Monthly = XLSX.write(builtMonthly.wb, { bookType: 'xlsx', type: 'base64' });
+                var backupPayload = JSON.stringify({
+                    month: job.chosenMonth,
+                    updatedAt: new Date().toISOString(),
+                    shifts: builtMonthly.historyForMonth
+                }, null, 2);
+
+                return sendToAppsScript({
+                    action: 'upload',
+                    year: job.year,
+                    month: job.month,
+                    fileName: builtMonthly.fileName,
+                    fileBase64: base64Monthly,
+                    overwrite: true,
+                    backupJson: backupPayload
+                });
+            }
+
+            return Promise.reject(new Error('Neznámý typ úlohy ve frontě.'));
+        }
+
+        function retryQueueManually() {
+            if (!isCloudConfigured()) {
+                openSettings();
+                return;
+            }
+            var q = loadSyncQueue();
+            if (q.length === 0) {
+                showToast("Fronta je prázdná – vše je na Google Disku.", "ok", 2500);
+                return;
+            }
+            showToast("⏳ Odesílám čekající soubory na Disk…", "ok", 2500);
+            processSyncQueue().then(function(res) {
+                if (res.allSynced) {
+                    showToast("✅ Všechny čekající závěrky byly úspěšně nahrány na Disk!", "ok", 4000);
+                } else {
+                    showToast("⚠️ Některé soubory se nepodařilo odeslat. Zkontroluj Wi-Fi nebo ⚙️ Nastavení.", "warn", 4500);
+                }
+            });
+        }
+
+        // ---- MĚSÍČNÍ HISTORIE A PŘEHLED ODVODŮ ----
+
+        function loadHistory() {
+            try {
+                var raw = localStorage.getItem(HISTORY_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                console.error("Chyba při načítání historie:", e);
+                return [];
+            }
+        }
+
+        function saveHistory(history) {
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+            } catch (e) {
+                console.error("Chyba při ukládání historie:", e);
+            }
+        }
+
+        function openMonthly() {
+            var monthInput = document.getElementById('month-select');
+            if (!monthInput.value) {
+                monthInput.value = getLocalMonthStr();
+            }
+            renderMonthlyReport();
+            document.getElementById('monthlyModal').style.display = 'flex';
+        }
+
+        function closeMonthly() {
+            document.getElementById('monthlyModal').style.display = 'none';
+        }
+
+        function getProductColumns() {
+            var cols = products.map(function(p) { return p.name; });
+            cols.push('NĚCO EXTRA');
+            return cols;
+        }
+
+        function renderMonthlyReport() {
+            var monthInput = document.getElementById('month-select');
+            var chosenMonth = monthInput.value;
+            var allHistory = loadHistory();
+            var history = allHistory.filter(function(h) {
+                return (h.date || '').slice(0, 7) === chosenMonth;
+            });
+
+            var byPerson = {};
+            var grandCash = 0, grandCard = 0, grandBatches = 0;
+            var grandProducts = {};
+            var productColumns = getProductColumns();
+
+            for (var i = 0; i < history.length; i++) {
+                var h = history[i];
+                var key = h.name || "Neuvedeno";
+                if (!byPerson[key]) byPerson[key] = { shifts: 0, cash: 0, card: 0, batches: 0, products: {} };
+                byPerson[key].shifts += 1;
+                byPerson[key].cash += h.totalCash;
+                byPerson[key].card += h.totalCard;
+                byPerson[key].batches += h.batches;
+                grandCash += h.totalCash;
+                grandCard += h.totalCard;
+                grandBatches += h.batches;
+
+                var hp = h.products || {};
+                for (var pname in hp) {
+                    if (!hp.hasOwnProperty(pname)) continue;
+                    var qty = (hp[pname].cash || 0) + (hp[pname].card || 0);
+                    byPerson[key].products[pname] = (byPerson[key].products[pname] || 0) + qty;
+                    grandProducts[pname] = (grandProducts[pname] || 0) + qty;
+                }
+            }
+
+            var names = Object.keys(byPerson).sort();
+            var html = "";
+
+            if (names.length === 0) {
+                html = "<p style='color:var(--text-muted); text-align:center; padding: 20px 0;'>Pro tento měsíc zatím nejsou uložené žádné směny. Směna se uloží automaticky při ukončení směny (Závěrka).</p>";
+            } else {
+                html += "<div class='monthly-table-wrap'><table class='monthly-table'>";
+                html += "<thead><tr><th>Jméno</th><th>Směn</th><th>Dávky</th><th>Hotově</th><th>Kartou</th>";
+                for (var c = 0; c < productColumns.length; c++) {
+                    html += "<th>" + escapeHtml(productColumns[c]) + "</th>";
+                }
+                html += "</tr></thead><tbody>";
+
+                for (var n = 0; n < names.length; n++) {
+                    var person = byPerson[names[n]];
+                    html += "<tr>";
+                    html += "<td class='name-cell'>" + escapeHtml(names[n]) + "</td>";
+                    html += "<td>" + person.shifts + "</td>";
+                    html += "<td>" + person.batches + "</td>";
+                    html += "<td class='monthly-cash'>" + person.cash + " Kč</td>";
+                    html += "<td class='monthly-card'>" + person.card + " Kč</td>";
+                    for (var c2 = 0; c2 < productColumns.length; c2++) {
+                        var q = person.products[productColumns[c2]] || 0;
+                        html += "<td>" + (q === 0 ? "–" : q) + "</td>";
+                    }
+                    html += "</tr>";
+                }
+
+                html += "<tr class='total-row'><td>CELKEM</td><td>" + history.length + "</td><td>" + grandBatches + "</td>";
+                html += "<td class='monthly-cash'>" + grandCash + " Kč</td><td class='monthly-card'>" + grandCard + " Kč</td>";
+                for (var c3 = 0; c3 < productColumns.length; c3++) {
+                    var gq = grandProducts[productColumns[c3]] || 0;
+                    html += "<td>" + (gq === 0 ? "–" : gq) + "</td>";
+                }
+                html += "</tr>";
+                html += "</tbody></table></div>";
+                html += "<p style='font-size:0.7rem; color:var(--text-muted); margin-top:6px;'>↔ Posuň tabulku prstem doleva/doprava, zobrazí se všechny sloupce</p>";
+
+                html += "<h3 style='margin-top:20px; margin-bottom:8px; font-size:0.8rem; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted);'>Jednotlivé směny (oprava/mazání)</h3>";
+                html += "<div class='shift-list'>";
+                var sortedHist = history.slice().sort(function(a, b) { return (a.date || '').localeCompare(b.date || ''); });
+                for (var s = 0; s < sortedHist.length; s++) {
+                    var sh = sortedHist[s];
+                    html += "<div class='shift-item'>";
+                    html += "<span>" + escapeHtml(sh.date) + " — " + escapeHtml(sh.name) + "</span>";
+                    html += "<span>" + sh.totalCash + " Kč / " + sh.totalCard + " Kč</span>";
+                    html += "<button class='btn-del-shift' onclick=\"deleteHistoryEntry('" + escapeHtml(sh.id) + "')\">✕</button>";
+                    html += "</div>";
+                }
+                html += "</div>";
+            }
+
+            document.getElementById('monthly-report-content').innerHTML = html;
+        }
+
+        function deleteHistoryEntry(id) {
+            if (!verifyAdminPinIfSet('smazání záznamu směny')) return;
+            if (!confirm("Smazat tento záznam směny z historie? (Měsíční přehled na Google Disku se automaticky aktualizuje.)")) return;
+            var all = loadHistory();
+            var removed = null;
+            var kept = [];
+            for (var i = 0; i < all.length; i++) {
+                if (all[i].id === id) removed = all[i];
+                else kept.push(all[i]);
+            }
+            saveHistory(kept);
+            renderMonthlyReport();
+
+            if (removed && removed.date && isCloudConfigured()) {
+                enqueueMonthlyUpload(removed.date.slice(0, 7));
+                processSyncQueue();
+            }
+        }
+
+        function clearHistory() {
+            if (!verifyAdminPinIfSet('smazání celé historie')) return;
+            if (confirm("Opravdu smazat CELOU historii směn ze všech měsíců v tomto tabletu? Tato akce se nedá vrátit zpět (soubory již uložené na Google Disku zůstanou zachovány).")) {
+                try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+                renderMonthlyReport();
+                showToast("Lokální historie směn byla vymazána.", "warn", 3500);
+            }
+        }
+
+        function uploadSelectedMonthNow() {
+            if (!isCloudConfigured()) {
+                openSettings();
+                return;
+            }
+            var monthInput = document.getElementById('month-select');
+            var chosenMonth = (monthInput && monthInput.value) || getLocalMonthStr();
+            var btn = document.getElementById('btn-monthly-cloud');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = '⏳ Odesílám na Google Disk…';
+            }
+
+            enqueueMonthlyUpload(chosenMonth);
+            processSyncQueue().then(function(res) {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerText = '☁️ Uložit / aktualizovat na Disk';
+                }
+                if (res.allSynced) {
+                    showToast("✅ Měsíční přehled " + chosenMonth + " aktualizován na Google Disku!", "ok", 4000);
+                } else {
+                    showToast("📦 Měsíční přehled zařazen do fronty – odešle se po obnovení Wi-Fi.", "warn", 4500);
+                }
+            });
+        }
+
+        // ---- NASTAVENÍ & ADMIN PIN ----
+
+        function verifyAdminPinIfSet(actionLabel) {
+            var cfg = loadCloudConfig();
+            if (!cfg.adminPinHash) return true;
+            var entered = prompt("Zadej Admin PIN pro " + (actionLabel || "tuto akci") + ":");
+            if (entered === null) return false;
+            if (hashPin(entered.trim()) !== cfg.adminPinHash) {
+                alert("Nesprávný Admin PIN.");
+                return false;
+            }
+            return true;
+        }
+
+        function openSettings() {
+            if (!verifyAdminPinIfSet('otevření Nastavení')) return;
+            var cfg = loadCloudConfig();
+            document.getElementById('cfg-script-url').value = cfg.scriptUrl;
+            document.getElementById('cfg-api-token').value = cfg.apiToken;
+            document.getElementById('cfg-api-token').type = 'password';
+            document.getElementById('cfg-autoclose-enabled').checked = cfg.autoCloseEnabled;
+            document.getElementById('cfg-autoclose-time').value = cfg.autoCloseTime || '23:30';
+            document.getElementById('cfg-autoclose-idle').value = cfg.autoCloseIdleMin || 15;
+            document.getElementById('cfg-admin-pin').value = '';
+
+            var pinHint = document.getElementById('pin-status-hint');
+            if (pinHint) {
+                pinHint.innerText = cfg.adminPinHash
+                    ? 'Admin PIN je AKTIVNÍ. Pro změnu zadej nový PIN, pro zachování nech prázdné, pro zrušení napiš "ZRUŠIT".'
+                    : 'Zatím není nastaven žádný PIN. Pokud zadáš např. 4 číslice, bude vyžadován před vstupem do Nastavení a mazáním historie.';
+            }
+
+            var testBox = document.getElementById('test-result');
+            if (testBox) {
+                testBox.className = 'test-result';
+                testBox.innerText = '';
+            }
+            renderSyncLog();
+            document.getElementById('settingsModal').style.display = 'flex';
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').style.display = 'none';
+        }
+
+        function toggleTokenVisibility() {
+            var inp = document.getElementById('cfg-api-token');
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+        }
+
+        function readSettingsForm(preserveExistingPin) {
+            var existing = loadCloudConfig();
+            var rawPin = document.getElementById('cfg-admin-pin').value.trim();
+            var newPinHash = existing.adminPinHash;
+
+            if (!preserveExistingPin) {
+                if (rawPin.toUpperCase() === 'ZRUŠIT' || rawPin.toUpperCase() === 'ZRUSIT') {
+                    newPinHash = '';
+                } else if (rawPin.length > 0) {
+                    newPinHash = hashPin(rawPin);
+                }
+            }
+
+            return {
+                scriptUrl: document.getElementById('cfg-script-url').value.trim(),
+                apiToken: document.getElementById('cfg-api-token').value.trim(),
+                adminPinHash: newPinHash,
+                autoCloseEnabled: document.getElementById('cfg-autoclose-enabled').checked,
+                autoCloseTime: document.getElementById('cfg-autoclose-time').value || '23:30',
+                autoCloseIdleMin: Math.max(1, parseInt(document.getElementById('cfg-autoclose-idle').value, 10) || 15)
+            };
+        }
+
+        function saveSettingsFromModal() {
+            var newCfg = readSettingsForm(false);
+            if (newCfg.scriptUrl && newCfg.scriptUrl.indexOf('https://script.google.com/') !== 0) {
+                if (!confirm("Adresa nezačíná na https://script.google.com/ – chceš ji přesto uložit?")) {
+                    return;
+                }
+            }
+            saveCloudConfig(newCfg);
+            updateCloudStatusUI();
+            closeSettings();
+            showToast("✅ Nastavení uloženo.", "ok", 3000);
+
+            if (isCloudConfigured() && loadSyncQueue().length > 0) {
+                processSyncQueue();
+            }
+        }
+
+        function testCloudConnection() {
+            var tempCfg = readSettingsForm(true);
+            var testBox = document.getElementById('test-result');
+            var btn = document.getElementById('btn-test-conn');
+
+            if (!tempCfg.scriptUrl || !tempCfg.apiToken) {
+                testBox.className = 'test-result err';
+                testBox.innerText = '❌ Vyplň prosím jak URL Google Apps Scriptu, tak Tajný klíč (API_TOKEN).';
+                return;
+            }
+
+            // Dočasně ulož URL a token, aby sendToAppsScript mohl otestovat aktuální hodnoty
+            saveCloudConfig(tempCfg);
+            updateCloudStatusUI();
+
+            btn.disabled = true;
+            btn.innerText = '⏳ Testuji připojení…';
+            testBox.className = 'test-result';
+
+            sendToAppsScript({ action: 'ping' }).then(function(res) {
+                btn.disabled = false;
+                btn.innerText = '🔌 Otestovat připojení ke Google Disku';
+                testBox.className = 'test-result ok';
+                testBox.innerText = '✅ Připojení funguje! Google Disk složka: "' + res.folderName + '"';
+                appendSyncLog('ok', 'Test připojení OK – složka "' + res.folderName + '"');
+            }).catch(function(err) {
+                btn.disabled = false;
+                btn.innerText = '🔌 Otestovat připojení ke Google Disku';
+                testBox.className = 'test-result err';
+                testBox.innerText = '❌ Připojení selhalo: ' + err.message;
+                appendSyncLog('err', 'Test připojení selhal: ' + err.message);
+            });
+        }
+
+        // ---- STYLY A GENERÁTOR EXCELU (100 % PŮVODNÍ DESIGN) ----
+
+        var XLSX_BORDER_THIN = {
+            top: { style: 'thin', color: { rgb: 'AAAAAA' } },
+            bottom: { style: 'thin', color: { rgb: 'AAAAAA' } },
+            left: { style: 'thin', color: { rgb: 'AAAAAA' } },
+            right: { style: 'thin', color: { rgb: 'AAAAAA' } }
+        };
+
+        var XLSX_STYLE_TITLE = { font: { bold: true, sz: 14, color: { rgb: 'C31A22' } } };
+        var XLSX_STYLE_LABEL = { font: { bold: true } };
+        var XLSX_STYLE_SECTION = { font: { bold: true, sz: 12, color: { rgb: 'C31A22' } } };
+
+        var XLSX_STYLE_HEADER = {
+            font: { bold: true, color: { rgb: 'FFFFFF' } },
+            fill: { fgColor: { rgb: 'C31A22' } },
+            alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+            border: XLSX_BORDER_THIN
+        };
+
+        var XLSX_STYLE_DATA = {
+            border: XLSX_BORDER_THIN,
+            alignment: { horizontal: 'center' }
+        };
+
+        var XLSX_STYLE_DATA_ALT = {
+            border: XLSX_BORDER_THIN,
+            alignment: { horizontal: 'center' },
+            fill: { fgColor: { rgb: 'F4F4F4' } }
+        };
+
+        var XLSX_STYLE_DATA_NAME = {
+            border: XLSX_BORDER_THIN,
+            alignment: { horizontal: 'left' },
+            font: { bold: true }
+        };
+
+        var XLSX_STYLE_TOTAL = {
+            font: { bold: true },
+            fill: { fgColor: { rgb: 'FFE8A3' } },
+            border: XLSX_BORDER_THIN,
+            alignment: { horizontal: 'center' }
+        };
+
+        function xlsxStyleCell(ws, rowIdx, colIdx, style) {
+            var addr = XLSX.utils.encode_cell({ r: rowIdx, c: colIdx });
+            if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+            ws[addr].s = style;
+        }
+
+        function xlsxStyleRow(ws, rowIdx, colCount, style, firstColStyle) {
+            for (var c = 0; c < colCount; c++) {
+                var addr = XLSX.utils.encode_cell({ r: rowIdx, c: c });
+                if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+                ws[addr].s = (c === 0 && firstColStyle) ? firstColStyle : style;
+            }
+        }
+
+        function buildMonthlyWorkbook(chosenMonth) {
+            var history = loadHistory().filter(function(h) {
+                return (h.date || '').slice(0, 7) === chosenMonth;
+            });
+
+            var productColumns = getProductColumns();
+            var byPerson = {};
+            var grandProducts = {};
+            for (var i = 0; i < history.length; i++) {
+                var h = history[i];
+                var key = h.name || "Neuvedeno";
+                if (!byPerson[key]) byPerson[key] = { shifts: 0, cash: 0, card: 0, batches: 0, products: {} };
+                byPerson[key].shifts += 1;
+                byPerson[key].cash += h.totalCash;
+                byPerson[key].card += h.totalCard;
+                byPerson[key].batches += h.batches;
+
+                var hp = h.products || {};
+                for (var pname in hp) {
+                    if (!hp.hasOwnProperty(pname)) continue;
+                    var qty = (hp[pname].cash || 0) + (hp[pname].card || 0);
+                    byPerson[key].products[pname] = (byPerson[key].products[pname] || 0) + qty;
+                    grandProducts[pname] = (grandProducts[pname] || 0) + qty;
+                }
+            }
+
+            var totalCols = 5 + productColumns.length;
+            var ws_data = [];
+            ws_data.push(["MĚSÍČNÍ PŘEHLED ODVODŮ - KINO RETRO ZÁBŘEH"]);
+            ws_data.push(["Měsíc:", chosenMonth]);
+            ws_data.push([]);
+            var headerRowIdx = ws_data.length;
+            ws_data.push(["Jméno", "Počet směn", "Dávky", "Hotově (Kč)", "Kartou (Kč)"].concat(productColumns));
+
+            var names = Object.keys(byPerson).sort();
+            var dataStartRowIdx = ws_data.length;
+            var grandCash = 0, grandCard = 0, grandBatches = 0, grandShifts = 0;
+            for (var n = 0; n < names.length; n++) {
+                var p = byPerson[names[n]];
+                var row = [names[n], p.shifts, p.batches, p.cash, p.card];
+                for (var pc = 0; pc < productColumns.length; pc++) {
+                    row.push(p.products[productColumns[pc]] || 0);
+                }
+                ws_data.push(row);
+                grandCash += p.cash; grandCard += p.card; grandBatches += p.batches; grandShifts += p.shifts;
+            }
+            var dataEndRowIdx = ws_data.length - 1;
+
+            var totalRow = ["CELKEM", grandShifts, grandBatches, grandCash, grandCard];
+            for (var pc2 = 0; pc2 < productColumns.length; pc2++) {
+                totalRow.push(grandProducts[productColumns[pc2]] || 0);
+            }
+            ws_data.push([]);
+            var totalRowIdx = ws_data.length;
+            ws_data.push(totalRow);
+            ws_data.push([]);
+
+            var sectionRowIdx = ws_data.length;
+            ws_data.push(["DETAIL SMĚN"]);
+            var detailHeaderRowIdx = ws_data.length;
+            ws_data.push(["Datum", "Jméno", "Hotově", "Kartou", "Dávky"]);
+            var sortedHist = history.slice().sort(function(a, b) { return (a.date || '').localeCompare(b.date || ''); });
+            var detailDataStartRowIdx = ws_data.length;
+            for (var s = 0; s < sortedHist.length; s++) {
+                var sh = sortedHist[s];
+                ws_data.push([sh.date, sh.name, sh.totalCash, sh.totalCard, sh.batches]);
+            }
+            var detailDataEndRowIdx = ws_data.length - 1;
+
+            var wb = XLSX.utils.book_new();
+            var ws = XLSX.utils.aoa_to_sheet(ws_data);
+            var colWidths = [{wch: 18}, {wch: 10}, {wch: 8}, {wch: 12}, {wch: 12}];
+            for (var wcol = 0; wcol < productColumns.length; wcol++) colWidths.push({wch: 14});
+            ws['!cols'] = colWidths;
+
+            xlsxStyleCell(ws, 0, 0, XLSX_STYLE_TITLE);
+            xlsxStyleCell(ws, 1, 0, XLSX_STYLE_LABEL);
+
+            xlsxStyleRow(ws, headerRowIdx, totalCols, XLSX_STYLE_HEADER);
+            for (var r = dataStartRowIdx; r <= dataEndRowIdx; r++) {
+                var alt = (r - dataStartRowIdx) % 2 === 1;
+                xlsxStyleRow(ws, r, totalCols, alt ? XLSX_STYLE_DATA_ALT : XLSX_STYLE_DATA, XLSX_STYLE_DATA_NAME);
+            }
+            xlsxStyleRow(ws, totalRowIdx, totalCols, XLSX_STYLE_TOTAL);
+
+            xlsxStyleCell(ws, sectionRowIdx, 0, XLSX_STYLE_SECTION);
+            xlsxStyleRow(ws, detailHeaderRowIdx, 5, XLSX_STYLE_HEADER);
+            for (var r2 = detailDataStartRowIdx; r2 <= detailDataEndRowIdx; r2++) {
+                var alt2 = (r2 - detailDataStartRowIdx) % 2 === 1;
+                xlsxStyleRow(ws, r2, 5, alt2 ? XLSX_STYLE_DATA_ALT : XLSX_STYLE_DATA, XLSX_STYLE_DATA_NAME);
+            }
+
+            XLSX.utils.book_append_sheet(wb, ws, "Mesicni prehled");
+            return {
+                wb: wb,
+                fileName: "Mesicni_prehled_" + chosenMonth + ".xlsx",
+                historyForMonth: sortedHist
+            };
+        }
+
+        function exportMonthlyExcel() {
+            if (typeof XLSX === 'undefined') {
+                alert("Knihovna pro generování Excelu se nenačetla. Zkontroluj, zda jsi připojen k internetu.");
+                return;
+            }
+            var monthInput = document.getElementById('month-select');
+            var chosenMonth = (monthInput && monthInput.value) || getLocalMonthStr();
+            var built = buildMonthlyWorkbook(chosenMonth);
+            XLSX.writeFile(built.wb, built.fileName);
+        }
+
+        function buildDailyWorkbook(shiftObj) {
+            var name = shiftObj.name || "Neuvedeno";
+            var date = shiftObj.date || getLocalDateStr();
+            var st = shiftObj.stateSnapshot || state;
+            var batches = typeof shiftObj.batches === 'number' ? shiftObj.batches : batchesCount;
+
+            var ws_data = [];
+
+            ws_data.push(["ZÁZNAM O SMĚNĚ - KINO RETRO ZÁBŘEH"]);
+            ws_data.push(["Datum:", date]);
+            ws_data.push(["Pracovník:", name]);
+            ws_data.push([]);
+
+            var batchesHeaderIdx = ws_data.length;
+            ws_data.push(["VYROBENO", "Množství"]);
+            var batchesDataIdx = ws_data.length;
+            ws_data.push(["POČET DÁVEK", batches]);
+            ws_data.push([]);
+
+            var cashHeaderIdx = ws_data.length;
+            ws_data.push(["HOTOVOST", "Množství", "Cena/ks (Kč)", "Celkem (Kč)"]);
+            var cashDataStartIdx = ws_data.length;
+            var totalCash = 0;
+            for (var i = 0; i < products.length; i++) {
+                var p = products[i];
+                var cCount = (st[p.id] && st[p.id].cashCount) || 0;
+                if (cCount > 0) {
+                    var sum = cCount * p.price;
+                    totalCash += sum;
+                    ws_data.push([p.name, cCount, p.price, sum]);
+                }
+            }
+            var extraCash = (st.extra && st.extra.cashItems) || [];
+            if (extraCash.length > 0) {
+                for (var k = 0; k < extraCash.length; k++) {
+                    var price = extraCash[k];
+                    totalCash += price;
+                    ws_data.push(["NĚCO EXTRA", 1, price, price]);
+                }
+            }
+            var cashDataEndIdx = ws_data.length - 1;
+            var cashTotalIdx = ws_data.length;
+            ws_data.push(["CELKEM HOTOVOST", "", "", totalCash]);
+            ws_data.push([]);
+
+            var cardHeaderIdx = ws_data.length;
+            ws_data.push(["KARTA", "Množství", "Cena/ks (Kč)", "Celkem (Kč)"]);
+            var cardDataStartIdx = ws_data.length;
+            var totalCard = 0;
+            for (var j = 0; j < products.length; j++) {
+                var p2 = products[j];
+                var cardCount = (st[p2.id] && st[p2.id].cardCount) || 0;
+                if (cardCount > 0) {
+                    var sumCard = cardCount * p2.price;
+                    totalCard += sumCard;
+                    ws_data.push([p2.name, cardCount, p2.price, sumCard]);
+                }
+            }
+            var extraCard = (st.extra && st.extra.cardItems) || [];
+            if (extraCard.length > 0) {
+                for (var x = 0; x < extraCard.length; x++) {
+                    var priceCard = extraCard[x];
+                    totalCard += priceCard;
+                    ws_data.push(["NĚCO EXTRA", 1, priceCard, priceCard]);
+                }
+            }
+            var cardDataEndIdx = ws_data.length - 1;
+            var cardTotalIdx = ws_data.length;
+            ws_data.push(["CELKEM KARTA", "", "", totalCard]);
+            ws_data.push([]);
+
+            var grandTotalIdx = ws_data.length;
+            ws_data.push(["SOUČET CELKEM (HOTOVOST + KARTA)", "", "", totalCash + totalCard]);
+
+            var wb = XLSX.utils.book_new();
+            var ws = XLSX.utils.aoa_to_sheet(ws_data);
+            ws['!cols'] = [{wch: 35}, {wch: 15}, {wch: 15}, {wch: 15}];
+
+            xlsxStyleCell(ws, 0, 0, XLSX_STYLE_TITLE);
+            xlsxStyleCell(ws, 1, 0, XLSX_STYLE_LABEL);
+            xlsxStyleCell(ws, 2, 0, XLSX_STYLE_LABEL);
+
+            xlsxStyleRow(ws, batchesHeaderIdx, 2, XLSX_STYLE_HEADER);
+            xlsxStyleRow(ws, batchesDataIdx, 2, XLSX_STYLE_DATA, XLSX_STYLE_DATA_NAME);
+
+            xlsxStyleRow(ws, cashHeaderIdx, 4, XLSX_STYLE_HEADER);
+            for (var r = cashDataStartIdx; r <= cashDataEndIdx; r++) {
+                var alt = (r - cashDataStartIdx) % 2 === 1;
+                xlsxStyleRow(ws, r, 4, alt ? XLSX_STYLE_DATA_ALT : XLSX_STYLE_DATA, XLSX_STYLE_DATA_NAME);
+            }
+            xlsxStyleRow(ws, cashTotalIdx, 4, XLSX_STYLE_TOTAL);
+
+            xlsxStyleRow(ws, cardHeaderIdx, 4, XLSX_STYLE_HEADER);
+            for (var r2 = cardDataStartIdx; r2 <= cardDataEndIdx; r2++) {
+                var alt2 = (r2 - cardDataStartIdx) % 2 === 1;
+                xlsxStyleRow(ws, r2, 4, alt2 ? XLSX_STYLE_DATA_ALT : XLSX_STYLE_DATA, XLSX_STYLE_DATA_NAME);
+            }
+            xlsxStyleRow(ws, cardTotalIdx, 4, XLSX_STYLE_TOTAL);
+
+            xlsxStyleRow(ws, grandTotalIdx, 4, XLSX_STYLE_TOTAL);
+
+            XLSX.utils.book_append_sheet(wb, ws, "Závěrka");
+            var cleanName = stripDiacritics(name);
+            var fileName = (cleanName && cleanName.toLowerCase() !== 'neuvedeno')
+                ? "Zaverka_" + date + "_" + cleanName + ".xlsx"
+                : "Zaverka_" + date + ".xlsx";
+
+            return { wb: wb, fileName: fileName };
+        }
+
+        function registerPwaServiceWorker() {
+            if (!('serviceWorker' in navigator)) return;
+            var proto = window.location && window.location.protocol;
+            var host = window.location && window.location.hostname;
+            if (proto !== 'https:' && host !== 'localhost' && host !== '127.0.0.1') {
+                return; // Na file:// Service Worker neběží – tiše přeskočíme
+            }
+            navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function(reg) {
+                window.addEventListener('online', function() {
+                    reg.update().catch(function() {});
+                });
+            }).catch(function(err) {
+                console.warn('Service Worker registrace selhala:', err);
+            });
+        }
+
+        window.onload = function() {
+            init();
+            registerPwaServiceWorker();
+        };
+    </script>
+</body>
+</html>
