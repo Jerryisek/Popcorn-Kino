@@ -291,6 +291,11 @@
             border-radius: 0 0 4px 4px;
         }
 
+        #product-list .product-row:last-child {
+            border-bottom: 1px solid var(--border);
+            border-radius: 0;
+        }
+
         .product-name {
             font-size: 1rem;
             font-weight: 600;
@@ -1246,15 +1251,15 @@
             { id: 'p4', name: 'KBELÍK 5 l', price: 140, category: 'popcorn' },
             { id: 'p5', name: 'PŘÍCHUŤ', price: 10, category: 'popcorn' },
             { id: 'p6', name: 'SLADKÝ SÁČEK', price: 50, category: 'popcorn' },
-            { id: 'p7', name: 'BOPCORN', price: 80, category: 'popcorn' },
             { id: 'p8', name: 'OBALY (NE 5 l)', price: 15, category: 'popcorn' },
             { id: 'p9', name: 'OBALY (sáčky)', price: 2, category: 'popcorn' },
             { id: 'p10', name: 'NÁPOJE', price: 35, category: 'piti' },
             { id: 'p11', name: 'PEPSI', price: 40, category: 'piti' },
-            { id: 'p12', name: 'CYRILOVY BRAMBŮRKY', price: 50, category: 'bramburky' }
+            { id: 'p7', name: 'BOPCORN', price: 80, category: 'bopcorn', pinnedBottom: true, alwaysInDaily: true },
+            { id: 'p12', name: 'CYRILOVY BRAMBŮRKY', price: 50, category: 'bramburky', pinnedBottom: true, alwaysInDaily: true }
         ];
 
-        var CATEGORY_ORDER = ['popcorn', 'piti', 'bramburky', 'ostatni'];
+        var CATEGORY_ORDER = ['popcorn', 'piti', 'bopcorn', 'bramburky', 'ostatni'];
 
         // Klíče v localStorage (zpětně kompatibilní s původní aplikací)
         var STATE_KEY = 'kinoRetroState';
@@ -1635,14 +1640,20 @@
         }
 
         function getSortedProducts() {
-            var arr = products.map(function(p, idx) { return { p: p, idx: idx }; });
+            var regular = [];
+            var pinned = [];
+            for (var i = 0; i < products.length; i++) {
+                var item = { p: products[i], idx: i };
+                if (products[i].pinnedBottom) pinned.push(item);
+                else regular.push(item);
+            }
 
             if (currentSortMode === 'price-desc') {
-                arr.sort(function(a, b) { return (b.p.price - a.p.price) || (a.idx - b.idx); });
+                regular.sort(function(a, b) { return (b.p.price - a.p.price) || (a.idx - b.idx); });
             } else if (currentSortMode === 'price-asc') {
-                arr.sort(function(a, b) { return (a.p.price - b.p.price) || (a.idx - b.idx); });
+                regular.sort(function(a, b) { return (a.p.price - b.p.price) || (a.idx - b.idx); });
             } else {
-                arr.sort(function(a, b) {
+                regular.sort(function(a, b) {
                     var ai = CATEGORY_ORDER.indexOf(a.p.category);
                     var bi = CATEGORY_ORDER.indexOf(b.p.category);
                     if (ai === -1) ai = CATEGORY_ORDER.length;
@@ -1651,7 +1662,9 @@
                 });
             }
 
-            return arr.map(function(x) { return x.p; });
+            pinned.sort(function(a, b) { return a.idx - b.idx; });
+
+            return regular.concat(pinned).map(function(x) { return x.p; });
         }
 
         function loadDataLocally() {
@@ -1940,15 +1953,17 @@
 
             for (var i = 0; i < products.length; i++) {
                 var p = products[i];
-                if (state[p.id].cashCount > 0) {
-                    var sum = state[p.id].cashCount * p.price;
+                var cCash = state[p.id].cashCount || 0;
+                if (cCash > 0 || p.alwaysInDaily) {
+                    var sum = cCash * p.price;
                     totalCash += sum;
-                    cashRowsHTML += "<div class='summary-item'><span>" + state[p.id].cashCount + "x " + escapeHtml(p.name) + "</span><span>" + sum + " Kč</span></div>";
+                    cashRowsHTML += "<div class='summary-item'><span>" + cCash + "x " + escapeHtml(p.name) + "</span><span>" + sum + " Kč</span></div>";
                 }
-                if (state[p.id].cardCount > 0) {
-                    var sumCard = state[p.id].cardCount * p.price;
+                var cCard = state[p.id].cardCount || 0;
+                if (cCard > 0 || p.alwaysInDaily) {
+                    var sumCard = cCard * p.price;
                     totalCard += sumCard;
-                    cardRowsHTML += "<div class='summary-item'><span>" + state[p.id].cardCount + "x " + escapeHtml(p.name) + "</span><span>" + sumCard + " Kč</span></div>";
+                    cardRowsHTML += "<div class='summary-item'><span>" + cCard + "x " + escapeHtml(p.name) + "</span><span>" + sumCard + " Kč</span></div>";
                 }
             }
 
@@ -3004,7 +3019,7 @@
             for (var i = 0; i < products.length; i++) {
                 var p = products[i];
                 var cCount = (st[p.id] && st[p.id].cashCount) || 0;
-                if (cCount > 0) {
+                if (cCount > 0 || p.alwaysInDaily) {
                     var sum = cCount * p.price;
                     totalCash += sum;
                     ws_data.push([p.name, cCount, p.price, sum]);
@@ -3030,7 +3045,7 @@
             for (var j = 0; j < products.length; j++) {
                 var p2 = products[j];
                 var cardCount = (st[p2.id] && st[p2.id].cardCount) || 0;
-                if (cardCount > 0) {
+                if (cardCount > 0 || p2.alwaysInDaily) {
                     var sumCard = cardCount * p2.price;
                     totalCard += sumCard;
                     ws_data.push([p2.name, cardCount, p2.price, sumCard]);

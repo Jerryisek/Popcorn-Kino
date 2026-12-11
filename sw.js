@@ -7,7 +7,7 @@
  * - Požadavky na Google Apps Script (POST i GET): nikdy nezachytává, jdou vždy přímo na síť.
  */
 
-var CACHE_NAME = 'kino-retro-pokladna-v1';
+var CACHE_NAME = 'kino-retro-pokladna-v2';
 var APP_ASSETS = [
   './',
   './index.html',
